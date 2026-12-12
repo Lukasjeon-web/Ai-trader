@@ -6,7 +6,7 @@
   // Footer: name the news source and AI this site actually uses (the page translates it in Korean mode).
   cfg.then(() => {
     const n = document.getElementById('srcNote'); if (!n || !site.ai) return;
-    const news = site.searchKind === 'parallel' ? 'Parallel web search' : 'Google News and Naver', ai = site.ai === 'claude' ? 'Claude Opus by Anthropic' : 'Google Gemini';
+    const news = site.searchKind === 'parallel' ? 'Parallel web search' : 'Google News, Naver', ai = site.ai === 'claude' ? 'Claude Opus by Anthropic' : 'Google Gemini';
     n.textContent = `Prices: Yahoo Finance. News: ${news}. AI: ${ai}. Analysis only, not financial advice: nothing here is a recommendation to buy or sell.`;
   });
   const KEY = 'aiTraderAccess';

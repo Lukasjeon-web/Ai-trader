@@ -103,6 +103,15 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;p
 .wait{opacity:.55;transition:opacity .3s}
 .ideas{padding:14px max(3vw,16px) 18px;border-top:1px solid var(--line);background:var(--field)}
 .ihead{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.ihead h2{margin:0}
+.mine{padding:12px max(3vw,16px) 14px;border-top:1px solid var(--line);display:grid;gap:10px}
+.mine .mrow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.mine h2{margin:0;font-size:15px;min-width:8em}
+.mchip{display:inline-flex;align-items:stretch}
+.mine .chips button{display:inline-flex;gap:7px;align-items:center;min-height:40px}
+.mine .chips .nm{font:600 14px Inter,sans-serif}.mine .chips .sy{font-weight:500;font-size:13px;opacity:.65}
+.mine .chips .vt{font:600 12px Inter,sans-serif;padding:1px 6px;border-radius:6px;border:1px solid currentColor}.vt.v-go{color:var(--up)}.vt.v-stop{color:var(--dn)}
+.mine .chips .x{padding:4px 10px;margin-left:-1px;border-radius:0 8px 8px 0;opacity:.7}
+.mchip button:has(+ .x){border-radius:8px 0 0 8px}
+.fav{min-height:36px;padding:4px 14px;font-size:14px;margin-left:auto;align-self:center}.fav[aria-pressed=true]{color:#e11d48;border-color:#e11d48}
 .ihead select{width:auto;max-width:100%;min-height:40px;padding:6px 10px;background:var(--bg)}
 .ihead button{min-height:40px;padding:6px 16px}
 .seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
@@ -154,6 +163,11 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;p
   <p class="note" style="flex-basis:100%">Examples: <button type="button" class="ex">AAPL</button> · <button type="button" class="ex">TSCO.L</button> London · <button type="button" class="ex">SHOP.TO</button> Toronto · <button type="button" class="ex">SAP.DE</button> Germany · <button type="button" class="ex">RELIANCE.BO</button> India · <button type="button" class="ex">005930.KS</button> Korea · <button type="button" class="ex">7203.T</button> Japan · <button type="button" class="ex">0700.HK</button> Hong Kong · <button type="button" class="ex">600519.SS</button> Shanghai · <button type="button" class="ex">^GSPC</button> S&amp;P 500 · <button type="button" class="ex">GC=F</button> gold · <button type="button" class="ex">BTC</button> · <button type="button" class="ex">SOL-USD</button> · <button type="button" class="ex">USD/KRW</button> · or type a company name (Samsung, Toyota) to search.</p>
   <p class="note" style="flex-basis:100%;margin-top:-6px">Korea: <button type="button" class="ex">005930</button> Samsung · <button type="button" class="ex">000660</button> SK hynix · <button type="button" class="ex">035420</button> NAVER · <button type="button" class="ex">035720</button> Kakao · <button type="button" class="ex">^KS11</button> KOSPI · <button type="button" class="ex">^KQ11</button> KOSDAQ · <button type="button" class="ex">USD/KRW</button> · or type a Korean name like <button type="button" class="ex">삼성전자</button> · <button type="button" class="ex">엔비디아</button> · <button type="button" class="ex">테슬라</button>.</p>
 </header>
+<section class="mine" id="mine" aria-label="My stocks" hidden>
+  <div class="mrow" id="favRow" hidden><h2>♥ Liked</h2><div class="chips" id="favChips" translate="no"></div></div>
+  <div class="mrow" id="recRow" hidden><h2>Recently viewed</h2><div class="chips" id="recChips" translate="no"></div></div>
+  <p class="note" id="mineNote">Press ♡ Like on a plan to keep it here. Tap a stock to see its saved plan again without waiting.</p>
+</section>
 <section class="ideas" id="ideas" aria-label="Stock ideas">
   <div class="ihead">
     <h2>추천 · Stock ideas</h2>
@@ -193,7 +207,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;p
       <div class="tabs ptabs" role="tablist" aria-label="Plan views"><button type="button" role="tab" id="ptPlan" aria-selected="true" aria-controls="pvPlan">Plan</button><button type="button" role="tab" id="ptChal" aria-selected="false" aria-controls="pvChal">Challenge the plan</button></div>
       <div id="pvPlan" role="tabpanel" aria-labelledby="ptPlan">
       <p class="note" id="planNote">Example plan, to show the layout. Your result replaces it.</p>
-      <div class="verdict"><span class="fig-n" id="vd">WAIT</span><span class="conf" id="cf"></span><span class="note" id="qtag"></span></div>
+      <div class="verdict"><span class="fig-n" id="vd">WAIT</span><span class="conf" id="cf"></span><span class="note" id="qtag"></span><button type="button" class="ghost fav" id="fav" aria-pressed="false" translate="no" hidden>♡ Like</button></div>
       <p class="thesis" id="th" translate="no"></p>
       <dl class="kv" id="kv"></dl>
       <div id="warnBox" style="margin-top:10px"></div>
@@ -259,7 +273,7 @@ const L = (en, ko) => LANG === 'ko' ? ko : en;
 const KO = {
   'AI Trader': 'AI 트레이더', 'Ticker': '종목', 'NVDA, 005930.KS, BTC, USD/KRW or a name': 'NVDA, 005930, BTC, USD/KRW 또는 종목명', 'Question': '질문',
   'Should I buy?': '매수할까요?', 'Should I sell?': '매도할까요?', 'My buy price': '내 매수가', 'optional': '선택', 'e.g. 152.40': '예: 152.40', 'Shares I own': '보유 수량', 'e.g. 20': '예: 20',
-  'Analyze': '분석', 'Stop': '중지', 'Recent tickers': '최근 종목', 'Examples:': '예시:', 'London ·': '런던 ·', 'Toronto ·': '토론토 ·', 'Germany ·': '독일 ·', 'India ·': '인도 ·',
+  'Analyze': '분석', 'Stop': '중지', 'Recent tickers': '최근 종목', '♥ Liked': '♥ 좋아요 누른 종목', 'Recently viewed': '최근 본 종목', 'My stocks': '내 종목', 'Press ♡ Like on a plan to keep it here. Tap a stock to see its saved plan again without waiting.': '플랜에서 ♡ 좋아요를 누르면 여기에 모아 둡니다. 종목을 누르면 기다리지 않고 저장된 플랜을 다시 볼 수 있어요.', 'Examples:': '예시:', 'London ·': '런던 ·', 'Toronto ·': '토론토 ·', 'Germany ·': '독일 ·', 'India ·': '인도 ·',
   'Korea ·': '한국 ·', 'Japan ·': '일본 ·', 'Hong Kong ·': '홍콩 ·', 'Shanghai ·': '상하이 ·', 'gold ·': '금 ·', '· or type a company name (Samsung, Toyota) to search.': '· 또는 회사 이름(삼성전자, Toyota)으로 검색하세요.',
   'Korea:': '한국:', 'Samsung ·': '삼성전자 ·', 'SK hynix ·': 'SK하이닉스 ·', 'Kakao ·': '카카오 ·', 'KOSPI ·': '코스피 ·', 'KOSDAQ ·': '코스닥 ·', '· or type a Korean name like': '· 또는 한글 종목명 입력, 예:',
   'Stock ideas': '종목 추천', '추천 · Stock ideas': '추천 종목', 'Market': '시장', 'Korea': '한국', 'US': '미국', 'What to scan': '스캔 대상',
@@ -429,8 +443,7 @@ const saveProfile = () => { const o = { short: $('short').checked }; PF.forEach(
 const profile = () => ({ acct: n($('acct').value) || 10000, acur: $('acur').value || 'USD', risk: n($('risk').value) || 1, rr: n($('rr').value) || 2, hold: $('hold').value, avoid: $('avoid').value, short: $('short').checked });
 
 const recent = () => store.get('aiTraderRecent') || [];
-const drawChips = () => { $('chips').innerHTML = recent().map(t => `<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join(''); };
-const pushRecent = t => store.set('aiTraderRecent', [t, ...recent().filter(x => x !== t)].slice(0, 6));
+const pushRecent = t => store.set('aiTraderRecent', [t, ...recent().filter(x => x !== t)].slice(0, 10));
 
 const used = () => { const q = store.get('avUse'); return q && q.d === today() ? q.n : 0; };
 const showQuota = () => { if (window.__site) { $('quota').textContent = ''; return; } const left = Math.max(0, 25 - used()); $('quota').textContent = L(`Alpha Vantage free plan: about ${left} of 25 requests left today from this browser. US, UK, Canada, Germany, India, China and Brazil stocks, crypto and forex use 1 or 2 per fresh analysis. Other markets, and any ticker once these run out, use Yahoo Finance through Parallel Search instead.`, `Alpha Vantage 무료 요금제: 오늘 이 브라우저에서 25회 중 약 ${left}회 남았습니다. 미국, 영국, 캐나다, 독일, 인도, 중국, 브라질 주식과 코인, 외환은 새로 분석할 때마다 1~2회를 씁니다. 다른 시장이나 한도를 다 쓴 뒤의 종목은 대신 Parallel Search를 통해 Yahoo Finance를 씁니다.`); };
@@ -1595,6 +1608,7 @@ const saveLast = () => {
   if (!data || !current.real) return;
   const g = VG.get(current.plan) || {}, alt = Object.values(g).find(x => x !== current.plan) || null;
   store.set('aiTraderLast', { plan: current.plan, alt, t: data.r.id, r: data.r, meta: current.meta, note: noteText(), mode: current.mode, hold: current.hold, lastPx: current.lastPx });
+  saveSnap(); drawChips();
 };
 const swapPlans = () => {
   if (!current) return;
@@ -1604,7 +1618,7 @@ const swapPlans = () => {
 const rerender = () => {
   swapPlans(); render(false); setPlanNote();
   if (data && data.daily) { renderQuote(); renderScore(); if (data.keys) renderKeys(data.keys); renderHeadlines(data.news); }
-  showQuota(); setMarket(iMarket);
+  showQuota(); setMarket(iMarket); drawChips();
   const S = store.get('aiTraderIdeas'); if (S && !iBusy) { try { renderIdeas(S, false); } catch {} }
   drawChal();
 };
@@ -1655,11 +1669,90 @@ const setLang = l => {
 };
 document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
 
+/* ---------- my stocks: recently viewed and liked, with each one's saved plan ---------- */
+const favs = () => store.get('aiTraderFav') || [];
+const savedAll = () => store.get('aiTraderSaved') || {};
+const sig7 = v => v == null || !isFinite(v) ? null : +(+v).toPrecision(7);
+const rawBar = b => ({ d: b.d, o: sig7(b.o), h: sig7(b.h), l: sig7(b.l), c: sig7(b.c), v: b.v == null ? null : Math.round(b.v) });
+const putSaved = all => {
+  for (let i = 0; i < 30; i++) {
+    try { localStorage.setItem('aiTraderSaved', JSON.stringify(all)); return; }
+    catch { const F = favs(), ks = Object.keys(all), k = ks.filter(x => !F.includes(x)).sort((a, b) => (all[a].at || 0) - (all[b].at || 0))[0] || ks[ks.length - 1]; if (!k) return; delete all[k]; }
+  }
+};
+const saveSnap = () => {
+  if (!data || !data.daily || !current || !current.real || !current.meta || current.plan._sample) return;
+  const g = VG.get(current.plan) || {}, alt = Object.values(g).find(x => x !== current.plan) || null, all = savedAll(), t = data.t;
+  all[t] = { t, r: data.r, mode: current.mode, hold: current.hold || null, plan: current.plan, alt, meta: current.meta, lastPx: current.lastPx, dp: DP, src: data.src, newsNote: data.newsNote || '', at: current.meta.at || Date.now(),
+    daily: data.daily.slice(-320).map(rawBar), weekly: (data.weekly || []).slice(-160).map(rawBar),
+    news: (data.news || []).slice(0, 10).map(x => ({ title: x.title, url: x.url, source: x.source, date: x.date, text: String(x.text || '').slice(0, 300) })) };
+  const keep = new Set([...favs(), ...recent()]);           // every liked stock, plus the recently viewed ones
+  Object.keys(all).forEach(k => { if (!keep.has(k)) delete all[k]; });
+  putSaved(all);
+};
+// Show a stock's saved plan, chart and headlines right away, with no new AI call.
+const openSaved = (t, quiet) => {
+  const sv = savedAll()[t];
+  if (!sv || !sv.plan || !sv.daily || sv.daily.length < 30) return false;
+  cCtrl?.abort(); chat = [];
+  const r = sv.r; DP = sv.dp || DP;
+  data = { t, r, daily: addInd(sv.daily, 20, 50), weekly: sv.weekly && sv.weekly.length > 20 ? addInd(sv.weekly, 10, 40) : null, news: sv.news || [], facts: [], newsNote: sv.newsNote || '', at: new Date(sv.at), src: sv.src, live: false, mode: sv.mode, hold: sv.hold, lang: langOf(sv.plan) };
+  data.score = scorecard(data.daily); data.keys = keyNumbers(data);
+  current = { plan: sv.plan, p: profile(), real: true, newsNote: data.newsNote, r, mode: sv.mode || 'buy', hold: sv.hold, lastPx: sv.lastPx, images: [], orig: null, meta: sv.meta, stale: true };
+  if (sv.alt && sv.alt._lang && sv.alt._lang !== langOf(sv.plan)) linkLang(sv.plan, sv.alt);
+  swapPlans();
+  $('tk').value = t; setQ(current.mode); setLinks(r); $('dym').innerHTML = '';
+  const d = new Date(sv.at).toLocaleString(LANG === 'ko' ? 'ko-KR' : undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  STEPS.forEach(([id]) => step(id, 'done', L('Saved', '저장됨')));
+  renderQuote(); renderScore(data.score); renderKeys(data.keys); setTab('d'); renderHeadlines(data.news);
+  setPlanNote(); $('out').classList.remove('wait'); render(true); setPTab('plan'); drawChal();
+  if (!quiet) { pushRecent(t); setStatus(L(`Saved plan from ${d}. Press Analyze for fresh prices, news and a new plan.`, `${d}에 저장한 플랜입니다. 최신 가격과 뉴스로 새로 보려면 분석을 누르세요.`)); }
+  drawChips();
+  if (data.lang !== LANG && sample) syncLang();
+  return true;
+};
+const nameOf = t => { const sv = savedAll()[t], m = meta[t] || {}, r = (sv && sv.r) || {}, ko = r.kname || m.kname || '', en = r.name || m.name || ''; return String((LANG === 'ko' ? ko || en : en || ko) || '').replace(/,?\s+(Inc\.?|Corp\.?|Corporation|Co\.,?\s*Ltd\.?|Ltd\.?|Limited|PLC|plc|Holdings?)\s*$/i, ''); };
+const vCls = v => ({ BUY: 'v-go', HOLD: 'v-go', SELL: 'v-stop', DONT_BUY: 'v-stop', SELL_SHORT: 'v-stop', AVOID: 'v-stop' }[v] || '');
+const mChip = (t, liked, all) => {
+  const sv = all[t], nm = nameOf(t), v = sv && sv.plan && sv.plan.verdict;
+  const tip = sv ? L(`Saved plan from ${new Date(sv.at).toLocaleDateString()}`, `${new Date(sv.at).toLocaleDateString('ko-KR')} 저장된 플랜`) : L('Analyze', '분석');
+  return `<span class="mchip"><button type="button" data-t="${esc(t)}" title="${esc(tip)}">${nm ? `<span class="nm">${esc(nm.slice(0, 20))}</span><span class="sy">${esc(t)}</span>` : `<span>${esc(t)}</span>`}${v ? `<span class="vt ${vCls(v)}">${esc(verd(v))}</span>` : ''}</button>${liked ? `<button type="button" class="x" data-un="${esc(t)}" aria-label="${esc(L(`Remove ${t} from liked`, `${t} 좋아요 취소`))}" title="${esc(L('Remove from liked', '좋아요 취소'))}">×</button>` : ''}</span>`;
+};
+const curT = () => current && current.real && current.meta && data && data.t === (current.r && current.r.id) ? data.t : null;
+const drawFav = () => {
+  const t = curT(), b = $('fav'); b.hidden = !t; if (!t) return;
+  const on = favs().includes(t); b.setAttribute('aria-pressed', String(on));
+  b.textContent = on ? L('♥ Liked', '♥ 좋아요 했어요') : L('♡ Like', '♡ 좋아요');
+  b.title = on ? L('Tap to remove from your liked stocks', '누르면 좋아요를 취소합니다') : L('Keep this stock and its plan in your liked list', '이 종목과 플랜을 좋아요 목록에 저장');
+};
+const drawChips = () => {
+  const F = favs(), R = recent(), all = savedAll();
+  $('favChips').innerHTML = F.map(t => mChip(t, true, all)).join(''); $('favRow').hidden = !F.length;
+  $('recChips').innerHTML = R.map(t => mChip(t, false, all)).join(''); $('recRow').hidden = !R.length;
+  $('mine').hidden = !F.length && !R.length; $('mineNote').hidden = F.length > 0;
+  drawFav();
+};
+$('fav').addEventListener('click', () => {
+  const t = curT(); if (!t) return;
+  const F = favs(), on = F.includes(t);
+  store.set('aiTraderFav', on ? F.filter(x => x !== t) : [t, ...F].slice(0, 30));
+  if (!on) saveSnap();
+  drawChips();
+});
+$('mine').addEventListener('click', e => {
+  const u = e.target.closest('button[data-un]');
+  if (u) { store.set('aiTraderFav', favs().filter(x => x !== u.dataset.un)); drawChips(); return; }
+  const b = e.target.closest('button[data-t]'); if (!b || busy) return;
+  if (!openSaved(b.dataset.t)) { $('tk').value = b.dataset.t; $('form').requestSubmit(); }
+  else document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
 /* ---------- start ---------- */
 const last = store.get('aiTraderLast');
-if (last && last.plan) { current = { plan: last.plan, p: profile(), real: false, r: last.r, mode: last.mode || 'buy', hold: last.hold, lastPx: last.lastPx, meta: last.meta || null, noteRaw: last.meta ? '' : (last.note || 'Your last plan.'), stale: true };
+const restored = !!(last && last.t && openSaved(last.t, true));
+if (!restored && last && last.plan) { current = { plan: last.plan, p: profile(), real: false, r: last.r, mode: last.mode || 'buy', hold: last.hold, lastPx: last.lastPx, meta: last.meta || null, noteRaw: last.meta ? '' : (last.note || 'Your last plan.'), stale: true };
   if (last.alt && last.alt._lang && last.alt._lang !== langOf(last.plan)) linkLang(last.plan, last.alt); swapPlans(); $('tk').value = last.t || 'NVDA'; setPlanNote(); }
-setLinks(resolve($('tk').value || 'NVDA')); drawChips(); showQuota(); render(false); renderHeadlines([]); drawChal();
+if (!restored) setLinks(resolve($('tk').value || 'NVDA')); drawChips(); showQuota(); render(false); if (!restored) renderHeadlines([]); drawChal();
 setStatus('Starting…');
 const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
 Promise.all([use('mcp').then(m => { mcp = m; }), use('sample').then(s => { sample = s; })]).then(() => {
