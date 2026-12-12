@@ -6,6 +6,7 @@
 <title>AI Trader</title>
 <meta name="description" content="AI Trader: type any stock, ETF, crypto or currency ticker (US, Korea and more) and get live charts, news and an AI trade plan you can challenge, in English or Korean. Analysis only, not financial advice.">
 <meta property="og:title" content="AI Trader"><meta property="og:description" content="Type a ticker, get charts, news and an AI trade plan. English / 한국어.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0b0b0b"><meta name="apple-mobile-web-app-title" content="AI Trader">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230b0b0b%22/%3E%3Cpath d=%22M5 22l7-7 5 4 10-10%22 stroke=%22%235fe39a%22 stroke-width=%223%22 fill=%22none%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -253,7 +254,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const setStatus = (m, cls = '') => { $('status').textContent = m; $('status').className = 'status ' + cls; };
 /* ---------- language: English / 한국어 ---------- */
-let LANG = store.get('aiTraderLang') === 'ko' ? 'ko' : 'en';
+let LANG = (store.get('aiTraderLang') || (/^ko\b/i.test(navigator.language || '') ? 'ko' : 'en')) === 'ko' ? 'ko' : 'en';
 const L = (en, ko) => LANG === 'ko' ? ko : en;
 const KO = {
   'AI Trader': 'AI 트레이더', 'Ticker': '종목', 'NVDA, 005930.KS, BTC, USD/KRW or a name': 'NVDA, 005930, BTC, USD/KRW 또는 종목명', 'Question': '질문',

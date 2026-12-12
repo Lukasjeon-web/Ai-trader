@@ -38,6 +38,10 @@ rep("setStatus('Connecting to Alpha Vantage and Claude…');", "setStatus('Start
 rep("src: 'Yahoo via Parallel' }", "src: 'Yahoo Finance' }", 3)
 # free news results carry the publisher's name; show it instead of news.google.com
 rep('source: host(x.url)', 'source: x.source || host(x.url)', 2)
+# parents and other first-time visitors: open in Korean on Korean devices (a saved choice still wins)
+rep("let LANG = store.get('aiTraderLang') === 'ko' ? 'ko' : 'en';", "let LANG = (store.get('aiTraderLang') || (/^ko\\b/i.test(navigator.language || '') ? 'ko' : 'en')) === 'ko' ? 'ko' : 'en';")
+# phone home screen: app name, icon and colour
+s = s.replace('<link rel="icon" ', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0b0b0b"><meta name="apple-mobile-web-app-title" content="AI Trader">\n<link rel="icon" ', 1)
 # Korean for the website-only text
 rep("const KOP = [", """Object.assign(KO, {
   "This site's Gemini API key is missing or not working. The site owner needs to check it.": '이 사이트의 Gemini API 키가 없거나 작동하지 않습니다. 사이트 운영자가 확인해야 합니다.',
