@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Trader</title>
+<meta name="description" content="AI Trader: type any stock, ETF, crypto or currency ticker (US, Korea and more) and get live charts, news and a Claude Opus trade plan you can challenge, in English or Korean. Analysis only, not financial advice.">
+<meta property="og:title" content="AI Trader"><meta property="og:description" content="Type a ticker, get charts, news and an AI trade plan. English / 한국어.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230b0b0b%22/%3E%3Cpath d=%22M5 22l7-7 5 4 10-10%22 stroke=%22%235fe39a%22 stroke-width=%223%22 fill=%22none%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact trading desk tool; numbers first, no hype.
+   IDEA: a trader's screen: the chart on the left, the order ticket clipped beside it, a tape of steps on top.
+   PICTURE: the live candlestick chart, large, with hover readout and the plan's entry, stop and targets drawn on it.
+   COLOUR and TYPE: monochrome plus one mint field; Space Grotesk 700 for figures, Inter for text.
+   LAYOUT: ticker bar and step tape on top; chart left on white, mint plan panel right; stacks below 980px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a3a3a3);
+--line:light-dark(#e2e2e2,#262626);--panel:light-dark(#b8f5d0,#0f1f17);
+--up:light-dark(#0a7a3d,#5fe39a);--dn:light-dark(#c4221b,#ff7b72);--field:light-dark(#f6f6f6,#161616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig-n,.num{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;margin:0}
+h2{font-size:20px;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;padding:18px max(3vw,16px) 12px}
+.tk{display:flex;gap:10px;align-items:end;flex-wrap:wrap;flex:1 1 640px}
+.tk .f{flex:0 1 260px}.tk .fq{flex:none}.tk .own{flex:0 1 150px}.fq .seg button{padding:10px 14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin-bottom:6px}.opt{font-weight:400;color:var(--mute)}
+.fig-n.v-go{color:var(--up)}.fig-n.v-stop{color:var(--dn)}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+#tk{font:700 20px "Space Grotesk",sans-serif;text-transform:uppercase}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #3ddc84;outline-offset:2px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 20px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;transition:opacity .15s}
+button.ghost{background:transparent;color:inherit;border-color:currentColor}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button.ex{all:unset;font-weight:600;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}button.ex:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 18px;margin-top:8px}.kgrid div{font-size:13px;color:var(--mute)}.kgrid b{display:block;font:700 18px "Space Grotesk",sans-serif;color:var(--ink);white-space:nowrap}
+.kgrid small{display:block;font-size:12px}.kgrid b.bull{color:var(--up)}.kgrid b.bear{color:var(--dn)}
+.hl{margin:0;padding-left:18px}.hl li{margin:0 0 8px}.hl a{font-weight:600}
+.chips button{min-height:36px;padding:4px 12px;font:600 14px "Space Grotesk",sans-serif;background:transparent;color:inherit;border-color:var(--line)}
+.tools{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}.lang button{padding:8px 12px;min-height:40px;font-size:14px}#lnote:empty{display:none}
+html[lang=ko] body{word-break:keep-all;overflow-wrap:break-word}
+.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}.links a{color:inherit;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:600px){.links{gap:0 16px}.links a{min-height:36px}}
+.tape{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line)}
+.step{padding:10px max(1.5vw,12px);border-inline-end:1px solid var(--line);font-size:14px;position:relative}
+.step:last-child{border-inline-end:0}
+.step b{display:block;font-weight:600}
+.step span{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.step i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--up);transition:width .4s ease}
+.step[data-s=run] b::after{content:" …"}
+.step[data-s=done] b::before{content:"✓ ";color:var(--up)}
+.step[data-s=fail] b::before{content:"✕ ";color:var(--dn)}
+.step[data-s=skip] b{color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.left{padding:18px max(3vw,16px);display:flex;flex-direction:column;gap:12px}
+.out{background:var(--panel);padding:22px max(3vw,16px);color:light-dark(#0b0b0b,#eafff2)}
+.out.fresh>*{animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.quote{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.quote .px{font:700 clamp(32px,4vw,44px)/1 "Space Grotesk",sans-serif}
+.chg{font-weight:600;white-space:nowrap}
+.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tabs button{min-height:36px;padding:6px 14px;font-size:14px}
+.tabs button[aria-selected=false]{background:transparent;color:inherit}
+.fig{position:relative;min-height:460px;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:pan-y}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.status{font-size:14px;min-height:22px;margin:0}
+.err{color:var(--dn);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:0}
+.out .note{color:inherit;opacity:.75}
+.score{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.meter{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--dn),var(--line) 50%,var(--up));margin:10px 0 4px}
+.meter b{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);transform:translate(-50%,-50%);transition:left .5s ease}
+.meter+div{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.fac{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 20px;margin-top:10px;font-size:14px}
+.fac ul{margin:4px 0 0;padding-left:18px}
+details summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;margin-top:12px}.chk input{width:20px;min-height:20px}
+.verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.fig-n{font-size:clamp(40px,6vw,52px);font-weight:700;line-height:1}
+.conf{font-weight:600}
+.thesis{font-size:17px;margin:10px 0 16px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+.kv dt{font-weight:600;white-space:nowrap}.kv dd{margin:0}
+.num{font-weight:700;white-space:nowrap}
+.sec{border-top:1px solid light-dark(#0b0b0b22,#ffffff22);padding-top:14px;margin-top:16px}
+.sec ul{margin:4px 0 0;padding-left:20px}
+.below{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 40px;padding:8px max(3vw,16px) 40px}
+.below .sec{border-color:var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.bull{color:var(--up)}.bear{color:var(--dn)}
+.warn{background:light-dark(#0b0b0b,#b8f5d0);color:light-dark(#b8f5d0,#0b0b0b);padding:8px 12px;border-radius:8px;font-size:14px;font-weight:600}
+.scroll{overflow-x:auto}
+.wait{opacity:.55;transition:opacity .3s}
+.ideas{padding:14px max(3vw,16px) 18px;border-top:1px solid var(--line);background:var(--field)}
+.ihead{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.ihead h2{margin:0}
+.ihead select{width:auto;max-width:100%;min-height:40px;padding:6px 10px;background:var(--bg)}
+.ihead button{min-height:40px;padding:6px 16px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:inherit}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#istat{margin-top:8px}
+.icards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:12px}
+.icard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.icard.lead{border-color:var(--up);box-shadow:inset 4px 0 0 var(--up)}
+.icard p{margin:0}.icard .kv{font-size:14px;gap:4px 12px}
+.ihd{display:flex;gap:12px;align-items:flex-start}.ihd .rank{font:700 30px/1 "Space Grotesk",sans-serif}.ihd b{font-size:17px}.ihd>div{flex:1 1 auto}.ihd .tag{margin-left:auto;flex:none}
+.imet{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute)}.imet b{color:var(--ink);font-family:"Space Grotesk",sans-serif}
+.imet b.bull{color:var(--up)}.imet b.bear{color:var(--dn)}
+.spark{display:block;width:100%;height:42px}
+.ifoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}.ifoot button{min-height:40px;padding:6px 16px}
+.isrc{font-size:12px;color:var(--mute)}.isrc a{color:inherit}
+#ipass{margin-top:12px}
+.ptabs{margin-bottom:14px}.out .tabs button{border-color:currentColor}
+.out .tabs button[aria-selected=true]{background:light-dark(#0b0b0b,#eafff2);color:light-dark(#b8f5d0,#0b0b0b)}
+.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0;max-height:min(62vh,560px);overflow-y:auto}
+.chat:empty{display:none}
+.msg{padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;max-width:88%;background:light-dark(#0b0b0b,#eafff2);color:light-dark(#b8f5d0,#0b0b0b)}
+.msg.ai{align-self:flex-start;max-width:100%;background:light-dark(#ffffff99,#ffffff12)}
+.msg .who{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:600;margin-bottom:4px;white-space:normal}
+.msg.ai .who .tag{font-size:11px}
+.rev{border:1px solid currentColor;border-radius:10px;padding:10px 12px;margin-top:10px;white-space:normal}
+.rev .kv{font-size:14px;margin:6px 0 8px}.rev button{min-height:38px;padding:6px 14px;font-size:14px}
+.chatf textarea{resize:vertical;min-height:84px;background:light-dark(#ffffffcc,#0b0b0b)}
+.chatb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#chalChips{margin-bottom:10px}#chalChips button{border-color:currentColor;font-family:Inter,sans-serif;font-weight:500}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
+@media(max-width:600px){table{font-size:13px}.fig{min-height:330px}.tape{grid-template-columns:repeat(2,minmax(0,1fr))}.step:nth-child(2){border-inline-end:0}.step:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>AI Trader</h1>
+  <form class="tk" id="form">
+    <div class="f"><label for="tk">Ticker</label><input id="tk" placeholder="NVDA, 005930.KS, BTC, USD/KRW or a name" autocomplete="off" autocapitalize="characters" spellcheck="false" value="NVDA"></div>
+    <div class="f fq"><span class="lbl" id="qlbl">Question</span><div class="seg" role="group" aria-labelledby="qlbl" id="qmode"><button type="button" data-q="buy" aria-pressed="true">Should I buy?</button><button type="button" data-q="sell" aria-pressed="false">Should I sell?</button></div></div>
+    <div class="f own" hidden><label for="cost">My buy price <span class="opt">optional</span></label><input id="cost" inputmode="decimal" autocomplete="off" placeholder="e.g. 152.40"></div>
+    <div class="f own" hidden><label for="qty">Shares I own <span class="opt">optional</span></label><input id="qty" inputmode="decimal" autocomplete="off" placeholder="e.g. 20"></div>
+    <button id="go" type="submit">Analyze</button>
+    <button id="stop" type="button" class="ghost" hidden>Stop</button>
+    <div class="chips" id="chips" aria-label="Recent tickers"></div>
+  </form>
+  <div class="tools"><div class="seg lang" role="group" aria-label="Language / 언어" id="lang" translate="no"><button type="button" data-l="en" lang="en" aria-pressed="true">English</button><button type="button" data-l="ko" lang="ko" aria-pressed="false">한국어</button></div><span class="note" id="lnote" role="status"></span><input id="acode" type="password" autocomplete="off" placeholder="Access code" aria-label="Access code" hidden style="max-width:150px;min-height:40px"><div class="links" id="links"></div></div>
+  <p class="note" style="flex-basis:100%">Examples: <button type="button" class="ex">AAPL</button> · <button type="button" class="ex">TSCO.L</button> London · <button type="button" class="ex">SHOP.TO</button> Toronto · <button type="button" class="ex">SAP.DE</button> Germany · <button type="button" class="ex">RELIANCE.BO</button> India · <button type="button" class="ex">005930.KS</button> Korea · <button type="button" class="ex">7203.T</button> Japan · <button type="button" class="ex">0700.HK</button> Hong Kong · <button type="button" class="ex">600519.SS</button> Shanghai · <button type="button" class="ex">^GSPC</button> S&amp;P 500 · <button type="button" class="ex">GC=F</button> gold · <button type="button" class="ex">BTC</button> · <button type="button" class="ex">SOL-USD</button> · <button type="button" class="ex">USD/KRW</button> · or type a company name (Samsung, Toyota) to search.</p>
+  <p class="note" style="flex-basis:100%;margin-top:-6px">Korea: <button type="button" class="ex">005930</button> Samsung · <button type="button" class="ex">000660</button> SK hynix · <button type="button" class="ex">035420</button> NAVER · <button type="button" class="ex">035720</button> Kakao · <button type="button" class="ex">^KS11</button> KOSPI · <button type="button" class="ex">^KQ11</button> KOSDAQ · <button type="button" class="ex">USD/KRW</button> · or type a Korean name like <button type="button" class="ex">삼성전자</button>.</p>
+</header>
+<section class="ideas" id="ideas" aria-label="Stock ideas">
+  <div class="ihead">
+    <h2>추천 · Stock ideas</h2>
+    <div class="seg" role="group" aria-label="Market"><button type="button" data-m="kr" aria-pressed="true">Korea</button><button type="button" data-m="us" aria-pressed="false">US</button></div>
+    <select id="ifocus" aria-label="What to scan"><option value="mix">Broker picks + strong movers</option><option value="picks">Broker picks and target raises</option><option value="momo">Momentum: strong movers</option></select>
+    <button type="button" id="igo">Find ideas</button>
+    <button type="button" id="istop" class="ghost" hidden>Stop</button>
+  </div>
+  <p class="note" id="istat" role="status">Scans this week's broker picks, target-price raises and strong movers, checks each one's 3-month chart, then Opus ranks up to 5 with the trigger to watch. Ideas to research, not advice: nothing here can promise a rise.</p>
+  <div class="icards" id="icards"></div>
+  <details id="ipass" hidden><summary>Everything that was screened</summary><div class="scroll"><table id="itab"></table></div></details>
+</section>
+<div class="tape" id="tape" aria-label="Progress"></div>
+<main>
+  <div class="grid">
+    <section class="left" aria-label="Chart">
+      <div class="quote"><span class="px" id="qpx">–</span><span class="chg" id="qchg"></span><span class="note" id="qname">Type a ticker, crypto, currency pair or company name, then press Analyze.</span></div>
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" id="tabD">Daily</button><button type="button" role="tab" aria-selected="false" id="tabW">Weekly</button><span class="note">Hover or drag on the chart to read a bar.</span></div>
+      <div class="fig"><canvas id="cv" aria-label="Candlestick chart" tabindex="0"></canvas></div>
+      <div class="legend"><span><i style="background:#2563eb"></i>MA20 (weekly MA10)</span><span><i style="background:#f59e0b"></i>MA50 (weekly MA40, about 200 days)</span><span><i style="background:#0f766e"></i>RSI 14</span><span>Dashed: the plan's levels</span></div>
+      <p class="status" id="status" role="status"></p>
+      <div class="chips" id="dym" aria-label="Matching symbols"></div>
+      <div class="score" id="score">
+        <h2 style="margin:0">Quick scorecard</h2>
+        <p class="note" id="scNote">Rule-based check of trend and momentum, ready the moment prices load. Opus then does the full read.</p>
+        <div class="meter"><b id="scDot" style="left:50%"></b></div><div><span>Defensive</span><span>Mixed</span><span>Bullish</span></div>
+        <div class="fac" id="scFac"></div>
+      </div>
+      <div class="score" id="keys">
+        <h2 style="margin:0">Key numbers</h2>
+        <p class="note" id="kNote">Returns, range, volatility and trend figures, worked out from the price history.</p>
+        <div class="kgrid" id="kgrid"></div>
+      </div>
+    </section>
+
+    <section class="out" aria-label="Trade plan" id="out">
+      <div class="tabs ptabs" role="tablist" aria-label="Plan views"><button type="button" role="tab" id="ptPlan" aria-selected="true" aria-controls="pvPlan">Plan</button><button type="button" role="tab" id="ptChal" aria-selected="false" aria-controls="pvChal">Challenge the plan</button></div>
+      <div id="pvPlan" role="tabpanel" aria-labelledby="ptPlan">
+      <p class="note" id="planNote">Example plan, to show the layout. Your result replaces it.</p>
+      <div class="verdict"><span class="fig-n" id="vd">WAIT</span><span class="conf" id="cf"></span><span class="note" id="qtag"></span></div>
+      <p class="thesis" id="th" translate="no"></p>
+      <dl class="kv" id="kv"></dl>
+      <div id="warnBox" style="margin-top:10px"></div>
+      <div class="sec"><h2 id="sizeH">Position size</h2><div id="size"></div></div>
+      <div class="sec"><button class="ghost" id="copy" type="button">Copy plan as text</button></div>
+      </div>
+      <div id="pvChal" role="tabpanel" aria-labelledby="ptChal" hidden>
+        <p class="note" id="chalNote">Push back on the plan. Opus checks your point against the charts and news, defends the plan where the data backs it, admits where you're right, and offers a revised plan if your point changes the answer.</p>
+        <div class="chat" id="chatLog" aria-live="polite"></div>
+        <div class="chips" id="chalChips" aria-label="Quick challenges"></div>
+        <form id="chatForm" class="chatf">
+          <label for="chatIn">Your challenge</label>
+          <textarea id="chatIn" rows="3" maxlength="1200" placeholder="e.g. The earnings beat was huge. Why not buy now?"></textarea>
+          <div class="chatb"><button type="submit" id="chatGo">Send</button><button type="button" id="chatStop" class="ghost" hidden>Stop</button><button type="button" id="chatClear" class="ghost">Clear chat</button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+  <div class="below">
+    <div class="sec"><h2>Chart read</h2><dl class="kv" id="read"></dl></div>
+    <div class="sec"><h2>News</h2><div id="hl"></div><p style="margin:12px 0 4px;font-weight:600">What Opus made of it</p><div class="scroll"><table id="nw"></table></div><div id="cat"></div></div>
+    <div class="sec"><h2>Facts from the web</h2><dl class="kv" id="facts"></dl><p class="note">Opus pulls these from a live web search. Check them before you rely on them.</p></div>
+    <div class="sec"><h2>Exit and scenarios</h2><div id="ex"></div></div>
+    <div class="sec"><h2>Honesty check</h2><div id="hon"></div></div>
+    <div class="sec">
+      <details>
+        <summary>Your trading profile</summary>
+        <div class="row">
+          <div><label for="acct">Account size</label><input id="acct" inputmode="decimal" value="10000"></div>
+          <div><label for="acur">Account currency</label><select id="acur"><option>USD</option><option>KRW</option><option>EUR</option><option>JPY</option><option>GBP</option><option>CNY</option><option>HKD</option><option>CAD</option><option>AUD</option><option>INR</option><option>CHF</option><option>SGD</option><option>TWD</option></select></div>
+          <div><label for="risk">Max risk per trade %</label><input id="risk" inputmode="decimal" value="1"></div>
+          <div><label for="rr">Min reward:risk (1:x)</label><input id="rr" inputmode="decimal" value="2"></div>
+          <div><label for="hold">Holding period</label><select id="hold"><option value="days to weeks (swing)">days to weeks (swing)</option><option value="weeks to months">weeks to months</option></select></div>
+          <div><label for="avoid">Avoid</label><input id="avoid" value="leverage, penny stocks"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="short"> Allow short trades</label>
+      </details>
+      <p class="note" style="margin-top:10px" id="quota"></p>
+      <p class="note">Prices: Yahoo Finance. News and facts: Parallel web search. AI: Claude Opus by Anthropic. Analysis only, not financial advice: nothing here is a recommendation to buy or sell.</p>
+    </div>
+  </div>
+</main>
+
+<script src="web.js"></script>
+<script>
+{
+const AV = 'Alpha Vantage MCP Server';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n = v => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(x) ? x : null; };
+let DP = 2;
+const fmt = v => v == null || !isFinite(v) ? '–' : Number(v).toLocaleString(undefined, Math.abs(v) > 0 && Math.abs(v) < 1 ? { maximumSignificantDigits: 4 } : { maximumFractionDigits: DP });
+const big = v => v == null ? '–' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : String(Math.round(v));
+const r2 = v => v == null || !isFinite(v) ? null : Math.abs(v) >= 100 ? Math.round(v * 100) / 100 : +Number(v).toPrecision(5);
+const sgn = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + v.toFixed(d) + '%';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const setStatus = (m, cls = '') => { $('status').textContent = m; $('status').className = 'status ' + cls; };
+/* ---------- language: English / 한국어 ---------- */
+let LANG = store.get('aiTraderLang') === 'ko' ? 'ko' : 'en';
+const L = (en, ko) => LANG === 'ko' ? ko : en;
+const KO = {
+  'AI Trader': 'AI 트레이더', 'Ticker': '종목', 'NVDA, 005930.KS, BTC, USD/KRW or a name': 'NVDA, 005930, BTC, USD/KRW 또는 종목명', 'Question': '질문',
+  'Should I buy?': '매수할까요?', 'Should I sell?': '매도할까요?', 'My buy price': '내 매수가', 'optional': '선택', 'e.g. 152.40': '예: 152.40', 'Shares I own': '보유 수량', 'e.g. 20': '예: 20',
+  'Analyze': '분석', 'Stop': '중지', 'Recent tickers': '최근 종목', 'Examples:': '예시:', 'London ·': '런던 ·', 'Toronto ·': '토론토 ·', 'Germany ·': '독일 ·', 'India ·': '인도 ·',
+  'Korea ·': '한국 ·', 'Japan ·': '일본 ·', 'Hong Kong ·': '홍콩 ·', 'Shanghai ·': '상하이 ·', 'gold ·': '금 ·', '· or type a company name (Samsung, Toyota) to search.': '· 또는 회사 이름(삼성전자, Toyota)으로 검색하세요.',
+  'Korea:': '한국:', 'Samsung ·': '삼성전자 ·', 'SK hynix ·': 'SK하이닉스 ·', 'Kakao ·': '카카오 ·', 'KOSPI ·': '코스피 ·', 'KOSDAQ ·': '코스닥 ·', '· or type a Korean name like': '· 또는 한글 종목명 입력, 예:',
+  'Stock ideas': '종목 추천', '추천 · Stock ideas': '추천 종목', 'Market': '시장', 'Korea': '한국', 'US': '미국', 'What to scan': '스캔 대상',
+  'Broker picks + strong movers': '증권사 추천 + 강세 종목', 'Broker picks and target raises': '증권사 추천과 목표가 상향', 'Momentum: strong movers': '모멘텀: 강세 종목',
+  'Analyst favorites + day gainers': '애널리스트 선호 + 당일 상승 종목', 'Analyst upgrades and growth screens': '애널리스트 상향과 성장주 스크린', 'Momentum: day gainers and most active': '모멘텀: 당일 상승과 거래 활발 종목',
+  'Find ideas': '아이디어 찾기',
+  "Scans this week's broker picks, target-price raises and strong movers, checks each one's 3-month chart, then Opus ranks up to 5 with the trigger to watch. Ideas to research, not advice: nothing here can promise a rise.": '이번 주 증권사 추천, 목표주가 상향, 강세 종목을 모아 종목마다 3개월 차트를 확인하고, Opus가 지켜볼 신호와 함께 최대 5개를 골라 순위를 매깁니다. 직접 알아볼 아이디어일 뿐 투자 권유가 아니며, 상승을 보장하지 않습니다.',
+  'Everything that was screened': '스크리닝한 전체 종목', 'Progress': '진행 상황', 'Chart': '차트',
+  'Type a ticker, crypto, currency pair or company name, then press Analyze.': '종목 코드, 코인, 통화쌍 또는 회사 이름을 입력하고 분석을 누르세요.',
+  'Daily': '일봉', 'Weekly': '주봉', 'Hover or drag on the chart to read a bar.': '차트에 마우스를 올리거나 드래그하면 봉 정보를 볼 수 있습니다.', 'Candlestick chart': '캔들 차트',
+  'MA20 (weekly MA10)': 'MA20 (주봉 MA10)', 'MA50 (weekly MA40, about 200 days)': 'MA50 (주봉 MA40, 약 200일)', "Dashed: the plan's levels": '점선: 플랜의 가격대', 'Matching symbols': '일치하는 종목',
+  'Quick scorecard': '빠른 점수표', 'Rule-based check of trend and momentum, ready the moment prices load. Opus then does the full read.': '추세와 모멘텀을 정해진 규칙으로 바로 점검합니다. 가격을 불러오는 즉시 나오고, 그다음 Opus가 전체를 분석합니다.',
+  'Defensive': '방어적', 'Mixed': '혼조', 'Bullish': '강세', 'Constructive': '긍정적', 'Key numbers': '핵심 수치', 'Returns, range, volatility and trend figures, worked out from the price history.': '가격 이력으로 계산한 수익률, 가격 범위, 변동성, 추세 수치입니다.',
+  'Trade plan': '매매 플랜', 'Plan views': '플랜 보기', 'Plan': '플랜', 'Challenge the plan': '플랜 반박하기', 'Example plan, to show the layout. Your result replaces it.': '화면 구성을 보여주는 예시 플랜입니다. 분석하면 결과로 바뀝니다.',
+  'WAIT': '관망', 'Position size': '포지션 크기', 'Your position': '내 포지션', 'Copy plan as text': '플랜을 텍스트로 복사', 'Quick challenges': '빠른 반박', 'Your challenge': '나의 반박',
+  'e.g. The earnings beat was huge. Why not buy now?': '예: 실적이 크게 좋았는데 왜 지금 사면 안 되나요?', 'Send': '보내기', 'Clear chat': '대화 지우기', 'You': '나',
+  'Chart read': '차트 해석', 'News': '뉴스', 'What Opus made of it': 'Opus의 해석', 'Facts from the web': '웹에서 찾은 정보', 'Opus pulls these from a live web search. Check them before you rely on them.': 'Opus가 실시간 웹 검색에서 가져온 정보입니다. 믿기 전에 확인하세요.',
+  'Exit and scenarios': '청산과 시나리오', 'Honesty check': '신뢰도 점검', 'Your trading profile': '나의 매매 설정', 'Account size': '계좌 규모', 'Account currency': '계좌 통화',
+  'Max risk per trade %': '거래당 최대 위험 %', 'Min reward:risk (1:x)': '최소 손익비 (1:x)', 'Holding period': '보유 기간', 'days to weeks (swing)': '며칠~몇 주 (스윙)', 'weeks to months': '몇 주~몇 달', 'Avoid': '피할 것', 'Allow short trades': '공매도 허용',
+  'Prices: Alpha Vantage first, then Yahoo Finance through Parallel Search for other markets (Korea, Japan, Hong Kong, Australia, Europe and more) or when Alpha Vantage is out of requests. News and facts: Parallel web search. Analysis only, not financial advice.': '가격: Alpha Vantage를 먼저 쓰고, 다른 시장(한국, 일본, 홍콩, 호주, 유럽 등)이거나 Alpha Vantage 요청 한도가 끝나면 Parallel Search를 통해 Yahoo Finance를 씁니다. 뉴스와 정보: Parallel 웹 검색. 분석용일 뿐 투자 조언이 아닙니다.',
+  'Do this now': '지금 할 일', 'Sell at': '매도가', 'Stop for any part you keep': '남긴 물량의 손절가', 'Sell if it closes below': '종가가 이 아래면 매도', 'Entry': '진입가', 'Entry if triggered': '조건 충족 시 진입가',
+  'Trigger': '진입 조건', 'Stop-loss': '손절가', 'Take profit': '익절', 'Target': '목표가', 'Holding': '보유', 'Profit or loss now': '현재 손익', 'If you sell': '매도하면', 'Stop on the rest': '남은 물량 손절', 'If the stop is hit': '손절가에 닿으면',
+  'Trend': '추세', 'Momentum': '모멘텀', 'Patterns': '패턴', 'Confluence': '종합 판단', 'Levels': '주요 가격대', 'Headline': '헤드라인', 'Impact': '영향', 'Priced in': '가격 반영',
+  'Upcoming catalysts': '예정된 이벤트', 'Exit early if': '조기 청산 조건', 'Bull case': '강세 시나리오', 'Bear case': '약세 시나리오', 'Watch for': '지켜볼 신호', 'Facts vs view': '사실과 해석', 'Missing': '부족한 정보',
+  'None given.': '없음.', 'None found in the web search.': '웹 검색에서 찾지 못했습니다.', 'Appears after an analysis.': '분석 후에 나옵니다.', 'No news assessed.': '평가한 뉴스가 없습니다.',
+  'Headlines appear here after you analyze a ticker.': '종목을 분석하면 여기에 헤드라인이 나옵니다.', 'Supports': '긍정 요인', 'Risks': '위험 요인',
+  '1 day': '1일', '1 week': '1주', '1 month': '1개월', '3 months': '3개월', '6 months': '6개월', '1 year': '1년', 'Year to date': '연초 대비', '3 years': '3년', '5 years': '5년',
+  '52-week high': '52주 최고가', '52-week low': '52주 최저가', 'Biggest drop, 1 year': '1년 최대 낙폭', 'Volatility': '변동성', 'Average daily range': '평균 일일 변동폭', 'Average volume': '평균 거래량',
+  'vs 20-day average': '20일 평균 대비', 'vs 50-day average': '50일 평균 대비', 'vs 200-day (weekly MA40)': '200일 대비 (주봉 MA40)', 'Up days': '상승일',
+  'Prices': '가격', 'Long-term trend': '장기 추세', 'News and facts': '뉴스와 정보', 'Opus trade plan': 'Opus 매매 플랜', 'Waiting': '대기 중', 'Loading': '불러오는 중', 'Loading 2 years': '2년치 불러오는 중',
+  'Loading weekly': '주봉 불러오는 중', 'Alpha Vantage limit hit': 'Alpha Vantage 한도 도달', 'trying Yahoo': 'Yahoo로 시도 중', 'Trying Yahoo instead': '대신 Yahoo로 시도 중', 'Not found': '찾지 못함',
+  'Searching the web': '웹 검색 중', 'Needs Parallel': 'Parallel 필요', 'None found': '찾지 못함', 'Reading charts': '차트 읽는 중', 'Writing plan': '플랜 작성 중', 'Stopped': '중지됨', 'Failed': '실패',
+  'today still trading': '오늘 장 진행 중', 'Yahoo via Parallel': 'Yahoo (Parallel 경유)',
+  'US stocks/ETFs': '미국 주식/ETF', 'Korea (KOSPI)': '한국 (코스피)', 'Korea (KOSDAQ)': '한국 (코스닥)', 'Forex': '외환', 'Crypto': '암호화폐', 'Index': '지수', 'Futures': '선물', 'Other market': '기타 시장',
+  'Hong Kong': '홍콩', 'Japan': '일본', 'Australia': '호주', 'Paris': '파리', 'Amsterdam': '암스테르담', 'Milan': '밀라노', 'Switzerland': '스위스', 'Taiwan': '대만', 'Madrid': '마드리드', 'Stockholm': '스톡홀름', 'Singapore': '싱가포르',
+  'B3 (Brazil)': 'B3 (브라질)', 'London Stock Exchange': '런던 증권거래소', 'Toronto Stock Exchange': '토론토 증권거래소', 'TSX Venture': 'TSX 벤처', 'XETRA (Germany)': 'XETRA (독일)', 'Frankfurt': '프랑크푸르트', 'Bombay Stock Exchange': '봄베이 증권거래소', 'Shanghai': '상하이', 'Shenzhen': '선전',
+  'Connecting to Alpha Vantage and Claude…': 'Alpha Vantage와 Claude에 연결 중…', 'Ready. Type a ticker or name and press Analyze.': '준비 완료. 종목 코드나 이름을 입력하고 분석을 누르세요.',
+  'Alpha Vantage is not reachable from this view. Open the page on claude.ai with the connector added.': '여기서는 Alpha Vantage에 연결할 수 없습니다. 커넥터를 추가한 뒤 claude.ai에서 이 페이지를 여세요.',
+  'Claude is not available here. Open this page on claude.ai while signed in.': '여기서는 Claude를 쓸 수 없습니다. 로그인한 상태로 claude.ai에서 이 페이지를 여세요.',
+  'Type a ticker or a company name first, like NVDA or Samsung.': '먼저 종목 코드나 회사 이름을 입력하세요. 예: NVDA, 삼성전자.',
+  'Still connecting to your connectors. Open the page on claude.ai, then try again.': '아직 커넥터에 연결 중입니다. claude.ai에서 페이지를 연 뒤 다시 시도하세요.',
+  'Still connecting to Claude. Open the page on claude.ai while signed in, then try again.': '아직 Claude에 연결 중입니다. 로그인한 상태로 claude.ai에서 연 뒤 다시 시도하세요.',
+  'Pick the listing you mean below.': '아래에서 원하는 종목을 고르세요.', 'Did you mean:': '혹시 이 종목인가요:',
+  'Searching Korean names needs the Parallel Search connector. Type the 6-digit code instead, like 005930.': '한글 종목명 검색에는 Parallel Search 커넥터가 필요합니다. 대신 6자리 코드(예: 005930)를 입력하세요.',
+  'Done. Check the plan against the live chart before trading.': '완료. 거래 전에 실시간 차트로 플랜을 확인하세요.', 'Plan copied.': '플랜을 복사했습니다.', 'Copy was blocked by the browser.': '브라우저가 복사를 막았습니다.',
+  'Parallel Search is not connected. Add it in claude.ai Settings → Connectors, then try again.': 'Parallel Search가 연결되어 있지 않습니다. claude.ai 설정 → 커넥터에서 추가한 뒤 다시 시도하세요.',
+  'This page needs your OK to use Parallel Search. Press Analyze again and choose Allow.': '이 페이지가 Parallel Search를 쓰려면 허락이 필요합니다. 분석을 다시 누르고 허용을 선택하세요.',
+  'Alpha Vantage is not connected. Connect it in claude.ai Settings → Connectors, then try again.': 'Alpha Vantage가 연결되어 있지 않습니다. claude.ai 설정 → 커넥터에서 연결한 뒤 다시 시도하세요.',
+  'This page needs your OK to use Alpha Vantage. Press Analyze again and choose Allow.': '이 페이지가 Alpha Vantage를 쓰려면 허락이 필요합니다. 분석을 다시 누르고 허용을 선택하세요.',
+  'Alpha Vantage is not available to this page.': '이 페이지에서는 Alpha Vantage를 쓸 수 없습니다.',
+  'Alpha Vantage free limit reached for today (25 requests). Re-run a ticker you checked in the last 30 minutes, or try tomorrow.': '오늘 Alpha Vantage 무료 한도(25회)를 다 썼습니다. 최근 30분 안에 본 종목을 다시 분석하거나 내일 시도하세요.',
+  'Alpha Vantage asked to slow down. Wait a few seconds and press Analyze again.': 'Alpha Vantage가 속도를 늦춰 달라고 합니다. 몇 초 기다렸다가 분석을 다시 누르세요.',
+  'Stopped.': '중지했습니다.', 'Claude access was not allowed for this page. Press Analyze again and choose Allow.': '이 페이지의 Claude 사용이 허용되지 않았습니다. 분석을 다시 누르고 허용을 선택하세요.',
+  'Claude is busy right now. Wait a minute and try again.': '지금 Claude가 바쁩니다. 1분 뒤 다시 시도하세요.', 'Alpha Vantage did not answer. Try again in a moment.': 'Alpha Vantage가 응답하지 않았습니다. 잠시 뒤 다시 시도하세요.',
+  'News needs the Parallel Search connector, so this plan is from the charts only.': '뉴스를 보려면 Parallel Search 커넥터가 필요해서 이 플랜은 차트만 보고 만들었습니다.',
+  'News could not be loaded, so this plan is from the charts only.': '뉴스를 불러오지 못해 이 플랜은 차트만 보고 만들었습니다.', 'No recent headlines were found, so this plan is from the charts only.': '최근 헤드라인을 찾지 못해 이 플랜은 차트만 보고 만들었습니다.',
+  'The answer had no plan in it.': '답변에 플랜이 없었습니다.', 'The answer was missing a verdict.': '답변에 결론이 빠져 있었습니다.', 'The answer had no ideas in it.': '답변에 아이디어가 없었습니다.',
+  'Still connecting to your connectors and Claude. Open the page on claude.ai, then try again.': '아직 커넥터와 Claude에 연결 중입니다. claude.ai에서 페이지를 연 뒤 다시 시도하세요.',
+  '추천 needs the Parallel Search connector. Add it in claude.ai Settings → Connectors, then try again.': '추천에는 Parallel Search 커넥터가 필요합니다. claude.ai 설정 → 커넥터에서 추가한 뒤 다시 시도하세요.',
+  'Searching Korean broker reports and market movers…': '한국 증권사 리포트와 강세 종목 검색 중…', 'Loading Yahoo screeners and analyst news…': 'Yahoo 스크리너와 애널리스트 뉴스 불러오는 중…',
+  'No candidates came back from the search. Try again in a few minutes, or switch the focus.': '검색에서 후보가 나오지 않았습니다. 몇 분 뒤 다시 시도하거나 스캔 대상을 바꾸세요.',
+  'None of the candidates had usable price data. Try again in a few minutes.': '쓸 수 있는 가격 데이터가 있는 후보가 없습니다. 몇 분 뒤 다시 시도하세요.',
+  'An analysis is already running. Wait for it to finish, then press Analyze again.': '이미 분석이 진행 중입니다. 끝난 뒤 분석을 다시 누르세요.',
+  'Opus found no candidate strong enough to list this time. The full screen is below.': '이번에는 Opus가 올릴 만큼 강한 후보를 찾지 못했습니다. 전체 스크리닝 결과는 아래에 있습니다.',
+  'Stock': '종목', 'Last': '현재가', '1W': '1주', '1M': '1개월', '3M': '3개월', 'Score': '점수', 'Found in': '출처', 'Catalyst': '촉매', 'Upside': '상승 여력', 'Risk': '위험', 'Analyze ›': '분석 ›',
+  'Broker upside': '목표가 여력', 'Turnaround': '턴어라운드', 'Value': '가치', 'Broker': '증권사', 'Movers': '강세주', 'Screener': '스크리너', '3-month price line': '3개월 가격 추이',
+  'The chart appears here after you analyze a ticker': '종목을 분석하면 여기에 차트가 나옵니다', 'Volume': '거래량', 'No volume': '거래량 없음'
+};
+[['Press Analyze again', '분석을 다시 누르고', 'Press Find ideas again', '아이디어 찾기를 다시 누르고'], ['Press Analyze again', '분석을 다시 누르고', 'Send again', '다시 보내고']].forEach(([a, ak, b, bk]) =>
+  Object.keys(KO).filter(k => k.includes(a)).forEach(k => { KO[k.replace(a, b)] = KO[k].replace(ak, bk); }));
+Object.assign(KO, {
+  'Prices: Yahoo Finance. News and facts: Parallel web search. AI: Claude Opus by Anthropic. Analysis only, not financial advice: nothing here is a recommendation to buy or sell.': '가격: Yahoo Finance. 뉴스와 정보: Parallel 웹 검색. AI: Anthropic의 Claude Opus. 분석용일 뿐 투자 조언이 아니며, 어떤 내용도 매수나 매도 권유가 아닙니다.',
+  'Access code': '접근 코드', 'Starting…': '시작하는 중…',
+  'News search is not set up on this site yet, so this plan is from the charts only.': '이 사이트에는 아직 뉴스 검색이 설정되지 않아 이 플랜은 차트만 보고 만들었습니다.',
+  '추천 needs news search, which is not set up on this site yet.': '추천에는 뉴스 검색이 필요한데, 이 사이트에는 아직 설정되지 않았습니다.',
+  "This site's Claude API key is missing or not working. The site owner needs to check it.": '이 사이트의 Claude API 키가 없거나 작동하지 않습니다. 사이트 운영자가 확인해야 합니다.',
+  "This site's Anthropic account is out of credit. The site owner needs to add credit.": '이 사이트의 Anthropic 계정 크레딧이 떨어졌습니다. 사이트 운영자가 크레딧을 충전해야 합니다.',
+  "This site reached today's AI limit. Try again tomorrow.": '이 사이트의 오늘 AI 사용 한도에 도달했습니다. 내일 다시 시도하세요.',
+  'This site needs an access code. Type it in the box at the top of the page.': '이 사이트는 접근 코드가 필요합니다. 페이지 맨 위 칸에 입력하세요.',
+  'Claude declined to answer this request.': 'Claude가 이 요청에 답하지 않았습니다.', 'The request is too large.': '요청이 너무 큽니다.', 'This request is not one the site makes.': '이 사이트에서 보내는 요청이 아닙니다.',
+  'Could not reach the server. Check your connection.': '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.', 'The answer was cut off. Try again.': '답변이 중간에 끊겼습니다. 다시 시도하세요.'
+});
+const KOP = [
+  [/^You reached this site's limit of (\d+) AI requests per hour\. Try again later\.$/, '이 사이트의 시간당 AI 요청 한도($1회)에 도달했습니다. 나중에 다시 시도하세요.'],
+  [/^Searching for "(.+)"…$/, '"$1" 검색 중…'],
+  [/^Nothing matched "(.+)"\. Try the ticker or code, like 005930 for Samsung Electronics\.$/, '"$1"에 맞는 종목이 없습니다. 종목 코드를 입력해 보세요. 예: 삼성전자는 005930.'],
+  [/^Press Analyze to ask Opus "Should I (buy|sell)\?" about (.+)\.$/, (m, a, id) => `분석을 누르면 Opus에게 ${id}을(를) ${a === 'buy' ? '매수할지' : '매도할지'} 묻습니다.`],
+  [/^No prices found for (.+)\. Did you mean one of the listings below\?$/, '$1의 가격을 찾지 못했습니다. 아래 종목 중 하나인가요?'],
+  [/^No prices found for (.+)\. Check the ticker, or type the company name to search\.$/, '$1의 가격을 찾지 못했습니다. 종목 코드를 확인하거나 회사 이름으로 검색하세요.'],
+  [/^Not enough price history for (.+)\.$/, '$1의 가격 이력이 부족합니다.'],
+  [/^(.+) prices come from Yahoo through Parallel Search, which isn't connected\. Add it in claude\.ai Settings → Connectors\.$/, '$1 가격은 Parallel Search를 통해 Yahoo에서 가져오는데, 연결되어 있지 않습니다. claude.ai 설정 → 커넥터에서 추가하세요.'],
+  [/^Yahoo prices could not be loaded: (.*)$/s, (m, x) => 'Yahoo 가격을 불러오지 못했습니다: ' + (KO[x] || x)],
+  [/^Parallel Search failed: (.*)$/s, 'Parallel Search 실패: $1'],
+  [/^Could not finish: (.*)$/s, (m, x) => '완료하지 못했습니다: ' + (KO[x] || x)],
+  [/^(\d+) days$/, '$1일'], [/^(\d+) weeks$/, '$1주'], [/^(\d+) weeks, adjusted$/, '$1주, 수정주가'], [/^(\d+) weeks from daily$/, '일봉으로 만든 $1주'],
+  [/^(\d+) headlines$/, '헤드라인 $1개'], [/^(\d+) headlines \+ facts$/, '헤드라인 $1개 + 정보'], [/^Done in (\d+)s$/, '$1초 만에 완료'], [/^(\d+)s$/, '$1초'],
+  [/^Step (\d) of 3$/, '$1/3단계'], [/^Checking (\d+) charts…$/, '차트 $1개 확인 중…'],
+  [/^Opus is (weighing|writing up) (\d+) candidates$/, (m, a, k) => `Opus가 후보 ${k}개를 ${a === 'weighing' ? '검토하는' : '정리하는'} 중`],
+  [/^(\d+) under (1,000 KRW|\$3) left out$/, (m, k, u) => `${u === '$3' ? '3달러' : '1,000원'} 미만 ${k}개 제외`],
+  [/^Pick #(\d+)$/, '추천 $1위']
+];
+const trOne = t => { if (KO[t] != null) return KO[t]; for (const [re, f] of KOP) if (re.test(t)) return t.replace(re, f); return null; };
+const trStr = s => {
+  const t = String(s).trim(); if (!t || !/[A-Za-z]/.test(t)) return null;
+  let k = trOne(t);
+  if (k == null && t.includes(' · ')) { let hit = false; const ps = t.split(' · ').map(x => { const y = trOne(x); if (y != null) hit = true; return y ?? x; }); if (hit) k = ps.join(' · '); }
+  return k == null ? null : s.replace(t, () => k);
+};
+const tx = s => LANG === 'ko' ? (trStr(s) ?? s) : s;
+const ORIG = new WeakMap(), AORIG = new WeakMap(), TA = ['placeholder', 'aria-label', 'title'], NOTR = 'script,style,textarea,[translate="no"]';
+const trText = (node, ok) => {
+  if (!ok && (!node.parentElement || node.parentElement.closest(NOTR))) return;
+  const src = ORIG.has(node) ? ORIG.get(node) : node.nodeValue, out = LANG === 'ko' ? trStr(src) : null;
+  if (out != null) { ORIG.set(node, src); if (node.nodeValue !== out) node.nodeValue = out; }
+  else if (ORIG.has(node)) { ORIG.delete(node); if (node.nodeValue !== src) node.nodeValue = src; }
+};
+const trAttrs = el => {
+  const o = AORIG.get(el) || {};
+  for (const a of TA) { if (!(a in o) && !el.hasAttribute(a)) continue;
+    const src = a in o ? o[a] : el.getAttribute(a), out = LANG === 'ko' ? trStr(src) : null;
+    if (out != null) { o[a] = src; el.setAttribute(a, out); } else if (a in o) { el.setAttribute(a, src); delete o[a]; } }
+  AORIG.set(el, o);
+};
+const trTree = root => {
+  if (root.nodeType === 3) return trText(root);
+  if (root.nodeType !== 1 || root.closest(NOTR)) return;
+  trAttrs(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: x => x.nodeType !== 1 || !x.matches(NOTR) ? NodeFilter.FILTER_ACCEPT : (x.matches('textarea') && trAttrs(x), NodeFilter.FILTER_REJECT) });
+  let x; while ((x = w.nextNode())) x.nodeType === 3 ? trText(x, true) : trAttrs(x);
+};
+new MutationObserver(ms => { if (LANG !== 'ko') return; for (const m of ms) { if (m.type === 'characterData') trText(m.target); else m.addedNodes.forEach(trTree); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+document.documentElement.lang = LANG;
+document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === LANG)));
+if (LANG === 'ko') trTree(document.body);
+/* Opus-written text in both languages: same object in the other language, translated once and kept */
+const VG = new WeakMap();
+const langOf = o => (o && o._lang) || 'en';
+const inLang = o => { if (!o || langOf(o) === LANG) return o; const g = VG.get(o); return (g && g[LANG]) || null; };
+const linkLang = (a, b) => { const g = VG.get(a) || { [langOf(a)]: a }; g[langOf(b)] = b; VG.set(a, g); VG.set(b, g); };
+const hangul = s => { const t = String(s || ''), h = (t.match(/[가-힣]/g) || []).length, a = (t.match(/[A-Za-z]/g) || []).length; return h > a / 3 ? 'ko' : 'en'; };
+const TR_SKIP = new Set(['verdict', 'impact', 'strength', 'kind', 'source', 'date', 'url', 'symbol', 'sources', '_lang', '_sample', 'setup', 'name', 'kname', 'sym', 'code', 'confidence']);
+const strRefs = (o, out = [], parent = '') => {
+  if (Array.isArray(o)) o.forEach((v, i) => { if (typeof v === 'string') { if (/\p{L}/u.test(v)) out.push([o, i]); } else strRefs(v, out, parent); });
+  else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (TR_SKIP.has(k) || (k === 'label' && parent !== 'facts')) continue; if (typeof v === 'string') { if (/\p{L}/u.test(v)) out.push([o, k]); } else strRefs(v, out, k); }
+  return out;
+};
+const ideasIn = S => !S || !S.o ? null : (S.lang || 'en') === LANG ? S.o : (S.alt && S.alt[LANG]) || S.o;
+const lnote = (m, bad) => { $('lnote').textContent = m; $('lnote').className = 'note' + (bad ? ' err' : ''); };
+
+/* ---------- step tape ---------- */
+const STEPS = [['px', 'Prices'], ['wk', 'Long-term trend'], ['news', 'News and facts'], ['ai', 'Opus trade plan']];
+$('tape').innerHTML = STEPS.map(([id, t]) => `<div class="step" id="st-${id}" data-s="wait"><b>${t}</b><span id="sd-${id}">Waiting</span><i id="sb-${id}"></i></div>`).join('');
+const step = (id, s, detail, pct) => { $('st-' + id).dataset.s = s; if (detail != null) $('sd-' + id).textContent = detail; $('sb-' + id).style.width = (pct ?? (s === 'done' ? 100 : 0)) + '%'; };
+const resetSteps = () => STEPS.forEach(([id]) => step(id, 'wait', 'Waiting', 0));
+
+/* ---------- profile, recent tickers, quota ---------- */
+const PF = ['acct', 'acur', 'risk', 'rr', 'hold', 'avoid'];
+const sp = store.get('aiTraderProfile');
+if (sp) { PF.forEach(k => { if (sp[k] != null) $(k).value = sp[k]; }); $('short').checked = !!sp.short; }
+const saveProfile = () => { const o = { short: $('short').checked }; PF.forEach(k => o[k] = $(k).value); store.set('aiTraderProfile', o); };
+const profile = () => ({ acct: n($('acct').value) || 10000, acur: $('acur').value || 'USD', risk: n($('risk').value) || 1, rr: n($('rr').value) || 2, hold: $('hold').value, avoid: $('avoid').value, short: $('short').checked });
+
+const recent = () => store.get('aiTraderRecent') || [];
+const drawChips = () => { $('chips').innerHTML = recent().map(t => `<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join(''); };
+const pushRecent = t => store.set('aiTraderRecent', [t, ...recent().filter(x => x !== t)].slice(0, 6));
+
+const used = () => { const q = store.get('avUse'); return q && q.d === today() ? q.n : 0; };
+const showQuota = () => { if (window.__site) { $('quota').textContent = ''; return; } const left = Math.max(0, 25 - used()); $('quota').textContent = L(`Alpha Vantage free plan: about ${left} of 25 requests left today from this browser. US, UK, Canada, Germany, India, China and Brazil stocks, crypto and forex use 1 or 2 per fresh analysis. Other markets, and any ticker once these run out, use Yahoo Finance through Parallel Search instead.`, `Alpha Vantage 무료 요금제: 오늘 이 브라우저에서 25회 중 약 ${left}회 남았습니다. 미국, 영국, 캐나다, 독일, 인도, 중국, 브라질 주식과 코인, 외환은 새로 분석할 때마다 1~2회를 씁니다. 다른 시장이나 한도를 다 쓴 뒤의 종목은 대신 Parallel Search를 통해 Yahoo Finance를 씁니다.`); };
+const bump = () => { store.set('avUse', { d: today(), n: used() + 1 }); showQuota(); };
+
+const setLinks = r => { if (!r || !r.y) { $('links').innerHTML = ''; return; } const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`;
+  $('links').innerHTML = (r.tv ? a(`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(r.tv)}`, 'TradingView') : '') + (r.gf ? a(`https://www.google.com/finance/quote/${encodeURIComponent(r.gf)}`, 'Google Finance') : '') + a(`https://finance.yahoo.com/quote/${encodeURIComponent(r.y)}`, 'Yahoo Finance'); };
+
+/* ---------- symbol router ---------- */
+const COINS_BARE = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'BNB'];
+const FIAT = 'USD EUR JPY GBP KRW CNY CHF CAD AUD NZD HKD SGD INR SEK NOK DKK MXN BRL ZAR TRY TWD THB IDR PLN PHP MYR'.split(' ');
+const SUF = { SA: 'SAO', SAO: 'SAO', L: 'LON', LON: 'LON', TO: 'TRT', TRT: 'TRT', V: 'TRV', TRV: 'TRV', DE: 'DEX', DEX: 'DEX', F: 'FRK', FRK: 'FRK', BO: 'BSE', NS: 'BSE', BSE: 'BSE', SS: 'SHH', SHH: 'SHH', SZ: 'SHZ', SHZ: 'SHZ' };
+const CUR = { SAO: 'BRL', LON: 'GBX (pence)', TRT: 'CAD', TRV: 'CAD', DEX: 'EUR', FRK: 'EUR', BSE: 'INR', SHH: 'CNY', SHZ: 'CNY' };
+const MKT = { SAO: 'B3 (Brazil)', LON: 'London Stock Exchange', TRT: 'Toronto Stock Exchange', TRV: 'TSX Venture', DEX: 'XETRA (Germany)', FRK: 'Frankfurt', BSE: 'Bombay Stock Exchange', SHH: 'Shanghai', SHZ: 'Shenzhen' };
+const TV = { SAO: 'BMFBOVESPA', LON: 'LSE', TRT: 'TSX', TRV: 'TSXV', DEX: 'XETR', FRK: 'FWB', BSE: 'BSE', SHH: 'SSE', SHZ: 'SZSE' };
+const GF = { SAO: 'BVMF', LON: 'LON', TRT: 'TSE', TRV: 'CVE', DEX: 'ETR', FRK: 'FRA', BSE: 'BOM', SHH: 'SHA', SHZ: 'SHE' };
+const NOAV = { KS: 'Korea (KOSPI)', KQ: 'Korea (KOSDAQ)', T: 'Japan', HK: 'Hong Kong', AX: 'Australia', PA: 'Paris', AS: 'Amsterdam', MI: 'Milan', SW: 'Switzerland', TW: 'Taiwan', MC: 'Madrid', ST: 'Stockholm', SI: 'Singapore', KRX: 'Korea', TYO: 'Japan' };
+const TVX = { KS: 'KRX', KQ: 'KRX', KRX: 'KRX', T: 'TSE', TYO: 'TSE', HK: 'HKEX', AX: 'ASX', PA: 'EURONEXT', AS: 'EURONEXT', MI: 'MIL', SW: 'SIX', TW: 'TWSE', MC: 'BME', ST: 'OMXSTO', SI: 'SGX' };
+const GFX = { KS: 'KRX', KQ: 'KOSDAQ', KRX: 'KRX', T: 'TYO', TYO: 'TYO', HK: 'HKG', AX: 'ASX', PA: 'EPA', AS: 'AMS', MI: 'BIT', SW: 'SWX', TW: 'TPE', MC: 'BME', ST: 'STO', SI: 'SGX' };
+const meta = store.get('aiTraderMeta') || {};
+const remember = list => { list.forEach(x => meta[x.sym] = x); const k = Object.keys(meta); k.slice(0, Math.max(0, k.length - 60)).forEach(x => delete meta[x]); store.set('aiTraderMeta', meta); };
+const YSUF = { LON: 'L', TRT: 'TO', TRV: 'V', DEX: 'DE', FRK: 'F', BSE: 'BO', SHH: 'SS', SHZ: 'SZ', SAO: 'SA' };
+const resolve = raw => {
+  const s = raw.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (!/^[\x20-\x7e]+$/.test(s)) return { kind: 'search', q: raw.trim() };
+  const fx = (a, b) => ({ kind: 'fx', from: a, to: b, id: `${a}/${b}`, y: `${a}${b}=X`, src: 'av', cur: b, market: 'Forex', tv: `FX:${a}${b}`, gf: `${a}-${b}` });
+  let m = s.match(/^([A-Z]{3})\s*[\/\-]?\s*([A-Z]{3})(=X)?$/);
+  if (m && FIAT.includes(m[1]) && FIAT.includes(m[2]) && m[1] !== m[2]) return fx(m[1], m[2]);
+  m = s.match(/^([A-Z]{3})=X$/); if (m && FIAT.includes(m[1]) && m[1] !== 'USD') return fx('USD', m[1]);
+  const coin = c => ({ kind: 'crypto', sym: c, id: `${c}-USD`, y: `${c}-USD`, src: 'av', cur: 'USD', market: 'Crypto', tv: `CRYPTO:${c}USD`, gf: `${c}-USD` });
+  m = s.match(/^([A-Z0-9]{2,10})\s*(?:[-\/]\s*|(?=USDT?$))(USDT?|EUR|KRW)$/);
+  if (m) return coin(m[1]);
+  if (COINS_BARE.includes(s)) return coin(s);
+  if (/^\^[A-Z0-9.\-]{1,12}$/.test(s) || /^[A-Z0-9]{1,6}=F$/.test(s)) return { kind: 'stock', unit: 'units', sym: s, id: s, y: s, src: 'yahoo', cur: '?', market: s[0] === '^' ? 'Index' : 'Futures', name: meta[s] && meta[s].name, kname: { '^KS11': '코스피', '^KQ11': '코스닥', '^KS200': '코스피200' }[s] };
+  if (/^\d{6}$/.test(s)) { const mk = meta[s + '.KS'] || {}; return { kind: 'stock', sym: s + '.KS', id: s + '.KS', y: s + '.KS', alt: s + '.KQ', src: 'yahoo', cur: 'KRW', market: NOAV.KS, tv: `KRX:${s}`, gf: `${s}:KRX`, name: mk.name, kname: mk.kname }; }
+  m = s.match(/^([A-Z0-9][A-Z0-9\-&]*)\.([A-Z]{1,3})$/);
+  if (m && SUF[m[2]]) { const ex = SUF[m[2]]; return { kind: 'stock', sym: `${m[1]}.${ex}`, id: `${m[1]}.${ex}`, y: `${m[1]}.${YSUF[ex]}`, src: 'av', cur: CUR[ex], market: MKT[ex], tv: `${TV[ex]}:${m[1]}`, gf: `${m[1]}:${GF[ex]}` }; }
+  if (m && NOAV[m[2]]) { const k = m[2] === 'KRX' ? 'KS' : m[2] === 'TYO' ? 'T' : m[2], y = `${m[1]}.${k}`;
+    return { kind: 'stock', sym: y, id: y, y, alt: k === 'KS' ? `${m[1]}.KQ` : null, src: 'yahoo', cur: '?', market: NOAV[m[2]], tv: `${TVX[m[2]]}:${k === 'HK' ? m[1].replace(/^0+/, '') : m[1]}`, gf: `${m[1]}:${GFX[m[2]]}` }; }
+  if (m && m[2].length === 1) return { kind: 'stock', sym: s, id: s, y: `${m[1]}-${m[2]}`, src: 'av', cur: 'USD', market: 'US stocks/ETFs', tv: s.replace('.', '-'), gf: s };
+  if (m) return { kind: 'stock', sym: s, id: s, y: s, src: 'yahoo', cur: '?', market: (meta[s] && meta[s].region) || 'Other market', name: meta[s] && meta[s].name };
+  if (meta[s]) { const x = meta[s]; return { kind: 'stock', sym: s, id: s, y: s, src: 'av', cur: x.cur || 'USD', market: x.region || 'US stocks/ETFs', name: x.name, tv: s, gf: s }; }
+  if (/^[A-Z]{6,}$/.test(s) || /\s/.test(s)) return { kind: 'search', q: raw.trim() };
+  if (/^[A-Z0-9][A-Z0-9\-]{0,11}$/.test(s)) return { kind: 'stock', sym: s, id: s, y: s, src: 'av', cur: 'USD', market: 'US stocks/ETFs', tv: s, gf: s };
+  return { kind: 'search', q: raw.trim() };
+};
+const toWeekly = bars => {
+  const out = []; let cur = null, key = null;
+  bars.forEach(b => { const d = new Date(b.d.slice(0, 10) + 'T00:00:00Z'), mon = new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+    if (mon !== key) { if (cur) out.push(cur); key = mon; cur = { d: b.d, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0 }; }
+    else { cur.d = b.d; cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; cur.v += b.v || 0; } });
+  if (cur) out.push(cur); return out;
+};
+
+/* ---------- Alpha Vantage ---------- */
+let mcp = null, sample = null;
+const payloadOf = res => { let p = res && typeof res === 'object' && 'payload' in res ? res.payload : res; if (typeof p === 'string' && /^\s*[{[]/.test(p)) { try { p = JSON.parse(p); } catch {} } return p; };
+const avError = p => {
+  if (p == null) return 'No data came back.';
+  if (typeof p !== 'object') return null;
+  if (p.preview && !(p.data_type === 'csv' && typeof p.sample_data === 'string')) return 'The data came back too large to read.';
+  const e = p.error ? (p.error.message || p.error.detail || 'error') : (p['Error Message'] || p.Information || p.Note);
+  return e ? String(e) : null;
+};
+const classify = msg => /sparingly|per second|burst/i.test(msg) ? 'burst' : /premium/i.test(msg) ? 'premium' : /requests per day|rate limit/i.test(msg) ? 'av_limit' : 'av_error';
+const callAV = async (tool, input, tries = 2) => {
+  const res = await mcp.callTool(AV, tool, input, { cache: { staleTime: 30 * 60e3, gcTime: 6 * 3600e3 } });
+  if (!(res && res.cache)) bump();
+  const p = payloadOf(res), msg = avError(p);
+  if (msg) {
+    const code = classify(msg);
+    if (code === 'burst' && tries > 1) { await sleep(1600); return callAV(tool, input, tries - 1); }
+    throw Object.assign(new Error(msg), { code });
+  }
+  return p;
+};
+const toBars = p => {
+  const text = typeof p === 'string' ? p : (p && typeof p.result === 'string' ? p.result : p && p.preview && typeof p.sample_data === 'string' ? p.sample_data : null);
+  if (text) {
+    const L = text.trim().split(/\r?\n/), H = L.shift().toLowerCase().split(',').map(h => h.trim());
+    if (p && p.preview) L.pop();
+    const [io, ih, il, ic, ia, iv] = ['open', 'high', 'low', 'close', 'adjusted close', 'volume'].map(k => { const i = H.indexOf(k); return i >= 0 ? i : H.findIndex(h => h.startsWith(k + ' (')); });
+    return L.filter(l => l.split(',').length >= H.length).map(l => { const c = l.split(','), close = n(c[ic]), adj = ia >= 0 ? n(c[ia]) : null, f = adj && close ? adj / close : 1;
+      return { d: c[0].slice(0, 10), o: n(c[io]) * f, h: n(c[ih]) * f, l: n(c[il]) * f, c: close * f, v: iv >= 0 ? n(c[iv]) / f : null }; })
+      .filter(b => b.c && isFinite(b.c)).sort((a, b) => a.d < b.d ? -1 : 1);
+  }
+  const key = p && typeof p === 'object' && Object.keys(p).find(k => /time series/i.test(k) && typeof p[k] === 'object');
+  if (!key) return null;
+  return Object.entries(p[key]).map(([d, o]) => ({ d, o: n(o['1. open']), h: n(o['2. high']), l: n(o['3. low']), c: n(o['4. close']), v: n(o['5. volume']) }))
+    .filter(b => b.c != null).sort((a, b) => a.d < b.d ? -1 : 1);
+};
+
+/* ---------- Parallel Search: Yahoo prices, name search, news, facts ---------- */
+const PS = 'Parallel Search';
+let psDown = false;
+const psCall = async (tool, input, staleMin) => {
+  try { return payloadOf(await mcp.callTool(PS, tool, input, { cache: { staleTime: staleMin * 60e3, gcTime: 6 * 3600e3 } })); }
+  catch (e) { const c = e && e.code; if (['server_not_connected', 'needs_reauth', 'selection_required', 'not_in_manifest', 'blocked_by_policy'].includes(c)) psDown = true; throw Object.assign(new Error((e && e.message) || 'Parallel Search failed'), { code: c || 'ps_error', ps: true }); }
+};
+const yfetch = async url => {
+  const p = await psCall('web_fetch', { urls: [url], full_content: true, objective: 'Raw JSON from this finance API URL' }, 10);
+  const r0 = p && p.results && p.results[0], er = p && p.errors && p.errors[0];
+  if (!r0 || !r0.full_content) throw Object.assign(new Error(er && er.http_status_code === 404 ? 'Not found' : 'No data came back'), { code: 'yf_error', notFound: !!(er && er.http_status_code === 404) });
+  try { return JSON.parse(r0.full_content); } catch { throw Object.assign(new Error('The data came back in a form this page cannot read.'), { code: 'yf_error' }); }
+};
+const bucket = mins => Math.floor(Date.now() / (mins * 60e3));
+const yBars = j => {
+  const r = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!r || !r.timestamp) throw Object.assign(new Error((j && j.chart && j.chart.error && j.chart.error.description) || 'No prices found.'), { code: 'yf_error', notFound: true });
+  const q = r.indicators.quote[0], off = r.meta.gmtoffset || 0, M = new Map();
+  r.timestamp.forEach((t, i) => { const b = { d: new Date((t + off) * 1000).toISOString().slice(0, 10), o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i], v: q.volume ? q.volume[i] : null };
+    if ([b.o, b.h, b.l, b.c].every(x => x != null && isFinite(x))) M.set(b.d, b); });
+  const bars = [...M.values()]; if (!bars.some(b => b.v)) bars.forEach(b => b.v = null);
+  return { bars, meta: r.meta };
+};
+const loadYahoo = async r => {
+  const u = (rng, iv) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(r.y)}?range=${rng}&interval=${iv}&_=${bucket(10)}`;
+  const [dj, wj] = await Promise.allSettled([yfetch(u('2y', '1d')), yfetch(u('10y', '1wk'))]);
+  if (dj.status === 'rejected') throw dj.reason;
+  const d = yBars(dj.value); let w = null;
+  if (wj.status === 'fulfilled') { try { w = yBars(wj.value).bars; } catch {} }
+  const mt = d.meta, cp = mt.currentTradingPeriod && mt.currentTradingPeriod.regular, now = Date.now() / 1000;
+  return { daily: d.bars, weekly: w, meta: mt, live: !!(cp && now >= cp.start && now < cp.end) };
+};
+const CURX = { GBp: 'GBX (pence)', ILA: 'ILA (agorot)', ZAc: 'ZAc (cents)' };
+const applyMeta = (r, mt) => { if (!mt) return; if (mt.currency) r.cur = CURX[mt.currency] || mt.currency; if (!r.name) r.name = mt.longName || mt.shortName; if (r.src === 'yahoo' && mt.fullExchangeName) r.market = mt.fullExchangeName; if (mt.instrumentType) r.itype = mt.instrumentType; };
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const webSearch = async (objective, search_queries, staleMin) => {
+  const p = await psCall('web_search', { objective, search_queries }, staleMin);
+  return ((p && p.results) || []).map(x => ({ title: String(x.title || '').slice(0, 200), url: /^https:\/\//.test(x.url || '') ? x.url : '', source: host(x.url), date: x.publish_date || '', text: (x.excerpts || []).join(' ').replace(/\s+/g, ' ').slice(0, 700) }));
+};
+const cleanName = r => String(r.name || r.id).replace(/,?\s+(Inc\.?|Corp\.?|Corporation|Co\.,?\s*Ltd\.?|Co\.?|Ltd\.?|Limited|PLC|plc|S\.A\.|AG|SE|N\.V\.|Holdings?)\s*$/i, '').trim() || r.id;
+const isKR = r => /\.(KS|KQ)$/.test(r.y || '') || /^\^(KS11|KQ11|KS200)$/.test(r.y || '') || (r.kind === 'fx' && (r.from === 'KRW' || r.to === 'KRW'));
+const krQueries = (r, facts) => {
+  if (r.kind === 'fx') return facts ? ['한국은행 기준금리와 다음 금융통화위원회 일정, 미국 연준 금리, 최근 한국 물가와 무역수지.', ['한국은행 기준금리 금통위', '연준 금리 결정', '한국 소비자물가 무역수지']]
+    : ['최근 2주간 원/달러 환율 움직임과 그 원인, 날짜 포함.', ['원달러 환율 전망', '원화 환율 뉴스', '환율 마감']];
+  const code = r.y.replace(/^\^/, '').split('.')[0], kn = r.kname || cleanName(r);
+  if (r.y[0] === '^') return facts ? [`${kn} 지수의 밸류에이션(PER), 외국인 수급, 이번 주 주요 일정.`, [`${kn} 외국인 순매수`, `${kn} PER 밸류에이션`, '이번 주 증시 일정']]
+    : [`최근 2주간 ${kn} 지수 움직임과 그 원인, 날짜 포함.`, [`${kn} 시황`, `${kn} 마감`, `${kn} 전망`]];
+  return facts ? [`${kn}(${code}) 핵심 정보: 업종, 시가총액, PER, PBR, 배당수익률, 다음 실적 발표일, 최근 분기 실적, 증권사 목표주가와 투자의견.`, [`${kn} 시가총액 PER PBR`, `${kn} 목표주가 투자의견`, `${kn} 실적 발표`]]
+    : [`최근 2주간 ${kn}(${code}) 주가 관련 뉴스와 그 이유, 날짜 포함. 한국 경제 언론 우선.`, [`${kn} 주가`, `${code} 주가 뉴스`, `${kn} 특징주`]];
+};
+const krCodes = async q => {
+  const res = await webSearch(`${q} 주식의 한국거래소 6자리 종목코드`, [`${q} 종목코드`, `${q} 주가`], 24 * 60);
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\uAC00-\\uD7A3A-Za-z])[^0-9]{0,20}?(\\d{6})(?!\\d)', 'g'), cnt = {};
+  res.forEach(x => { const t = `${x.title} ${x.text}`; let m; re.lastIndex = 0; while ((m = re.exec(t))) cnt[m[1]] = (cnt[m[1]] || 0) + 1; });
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => ({ sym: c, name: q, kname: q, region: 'Korea' }));
+};
+const fxRates = store.get('aiTraderFx') || {};
+const baseCur = c => /^GBX/.test(c || '') ? 'GBP' : /^ILA/.test(c || '') ? 'ILS' : /^ZAc/.test(c || '') ? 'ZAR' : String(c || '').slice(0, 3).toUpperCase();
+const subMult = c => /^(GBX|ILA|ZAc)/.test(c || '') ? 100 : 1;
+const fmtI = v => Math.round(v).toLocaleString();
+const getRate = async (a, b) => {
+  if (a === b) return 1;
+  const hit = fxRates[a + b]; if (hit && Date.now() - hit.t < 6 * 3600e3) return hit.rate;
+  if (psDown) return null;
+  try { const j = await yfetch(`https://query1.finance.yahoo.com/v8/finance/chart/${a}${b}=X?range=5d&interval=1d&_=${bucket(60)}`), res = j.chart.result[0];
+    const cl = (res.indicators.quote[0].close || []).filter(x => x != null && x > 0), rate = cl.length ? cl[cl.length - 1] : res.meta.regularMarketPrice;
+    if (rate > 0) { fxRates[a + b] = { rate, t: Date.now() }; store.set('aiTraderFx', fxRates); return rate; } } catch {}
+  return null;
+};
+const ensureRate = (r, p) => r && r.cur && r.cur !== '?' && baseCur(r.cur) !== p.acur ? getRate(p.acur, baseCur(r.cur)) : Promise.resolve(1);
+const effAcct = (p, r) => {
+  const ic = r && r.cur && r.cur !== '?' ? r.cur : null, ac = p.acur || 'USD';
+  if (!ic) return { acct: p.acct, note: '' };
+  const bc = baseCur(ic), mult = subMult(ic);
+  if (bc === ac) return { acct: p.acct * mult, note: mult > 1 ? L(`Prices are in ${ic}, so your ${fmtI(p.acct)} ${ac} counts as ${fmtI(p.acct * mult)}.`, `가격 단위가 ${ic}이므로 ${fmtI(p.acct)} ${ac}를 ${fmtI(p.acct * mult)}(으)로 계산합니다.`) : '' };
+  const hit = fxRates[ac + bc];
+  if (!hit) return { acct: p.acct, note: L(`No ${ac} to ${bc} exchange rate yet, so sizing treats your account as ${bc}.`, `아직 ${ac}→${bc} 환율이 없어 계좌를 ${bc}로 보고 수량을 계산했습니다.`) };
+  const amt = p.acct * hit.rate * mult;
+  const sig = v => v.toLocaleString(undefined, { maximumSignificantDigits: 6 }), at = hit.rate >= 1 ? L(`${sig(hit.rate)} ${bc} per ${ac}`, `1 ${ac} = ${sig(hit.rate)} ${bc}`) : L(`${sig(1 / hit.rate)} ${ac} per ${bc}`, `1 ${bc} = ${sig(1 / hit.rate)} ${ac}`);
+  return { acct: amt, note: L(`Your ${fmtI(p.acct)} ${ac} account is about ${fmtI(amt)} ${ic} at ${at}.`, `${fmtI(p.acct)} ${ac} 계좌는 ${at} 기준 약 ${fmtI(amt)} ${ic}입니다.`) };
+};
+const newsQuery = r => {
+  if (isKR(r)) return krQueries(r, false);
+  const nm = cleanName(r);
+  if (r.kind === 'fx') return [`Latest news from the past two weeks that moves the ${r.from}/${r.to} exchange rate, with dates.`, [`${r.from} ${r.to} exchange rate news`, `${r.from}${r.to} outlook this week`, `${r.to} currency news`]];
+  if (r.kind === 'crypto') return [`Latest news from the past two weeks about ${nm} (${r.sym}) crypto price moves, with dates.`, [`${r.sym} crypto news`, `${r.sym} price today`, `${nm} news this week`]];
+  return [`Latest news from the past two weeks about ${nm} (${r.y}) and its share price, with dates. Prefer reputable financial news.`, [`${nm} stock news`, `${r.y} shares today`, `${nm} latest news`]];
+};
+const factsQuery = r => {
+  if (isKR(r)) return krQueries(r, true);
+  const nm = cleanName(r);
+  if (r.kind === 'fx') return [`Current central bank policy rates for ${r.from} and ${r.to}, next policy meeting dates, and latest inflation figures.`, [`${r.from} central bank rate decision`, `${r.to} central bank interest rate`, `${r.from} ${r.to} forecast`]];
+  if (r.kind === 'crypto') return [`Key facts for ${nm} (${r.sym}): market cap, circulating supply, all-time high, ETF flows and upcoming events.`, [`${r.sym} market cap supply`, `${r.sym} ETF flows`, `${r.sym} upcoming events`]];
+  return [`Key facts for ${nm} (${r.y}): sector, market cap, P/E ratio, dividend yield, next earnings date, latest quarterly results, analyst consensus rating and price target.`, [`${nm} market cap P/E ratio`, `${nm} next earnings date`, `${nm} analyst price target`]];
+};
+
+/* ---------- indicators ---------- */
+const sma = (a, k, i) => i + 1 < k ? null : a.slice(i + 1 - k, i + 1).reduce((s, b) => s + b.c, 0) / k;
+const addInd = (bars, f, s) => {
+  let ag = 0, al = 0, e12 = null, e26 = null, sig = null;
+  bars.forEach((b, i) => {
+    b.f = sma(bars, f, i); b.s = sma(bars, s, i);
+    b.v20 = i >= 19 ? bars.slice(i - 19, i + 1).reduce((t, x) => t + x.v, 0) / 20 : null;
+    if (i > 0) {
+      const d = b.c - bars[i - 1].c, g = Math.max(d, 0), lo = Math.max(-d, 0);
+      if (i <= 14) { ag += g / 14; al += lo / 14; } else { ag = (ag * 13 + g) / 14; al = (al * 13 + lo) / 14; }
+      if (i >= 14) b.rsi = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+      b.tr = Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c));
+    }
+    e12 = e12 == null ? b.c : b.c * 2 / 13 + e12 * 11 / 13; e26 = e26 == null ? b.c : b.c * 2 / 27 + e26 * 25 / 27;
+    b.macd = e12 - e26; sig = sig == null ? b.macd : b.macd * 0.2 + sig * 0.8; b.hist = b.macd - sig;
+    b.atr = i >= 14 ? bars.slice(i - 13, i + 1).reduce((t, x) => t + (x.tr || 0), 0) / 14 : null;
+  });
+  return bars;
+};
+const swings = (bars, w = 5, keep = 6) => {
+  const H = [], L = [];
+  for (let i = w; i < bars.length - w; i++) {
+    const win = bars.slice(i - w, i + w + 1);
+    if (bars[i].h === Math.max(...win.map(b => b.h))) H.push([bars[i].d, r2(bars[i].h)]);
+    if (bars[i].l === Math.min(...win.map(b => b.l))) L.push([bars[i].d, r2(bars[i].l)]);
+  }
+  return { swing_highs: H.slice(-keep), swing_lows: L.slice(-keep) };
+};
+/* Quick scorecard: rules adapted from HKUDS AI-Trader's market_intel stock analysis (MIT licence). */
+const scorecard = (bars, lg = 'en') => {
+  const T = (e, k) => lg === 'ko' ? k : e;
+  const N = bars.length, px = bars[N - 1].c, ma = k => N >= k ? bars.slice(-k).reduce((s, b) => s + b.c, 0) / k : null;
+  const ret = k => N > k ? (px / bars[N - 1 - k].c - 1) * 100 : null;
+  const [m5, m10, m20, m60] = [5, 10, 20, 60].map(ma), r5 = ret(5) ?? 0, r20 = ret(20) ?? 0;
+  const closes = bars.slice(-20).map(b => b.c), sup = Math.min(...closes), res = Math.max(...closes);
+  const good = [], bad = []; let s = 0;
+  if (m20 && px > m20) { good.push(T('Price is above the 20-day average.', '가격이 20일 평균 위에 있습니다.')); s++; } else { bad.push(T('Price is below the 20-day average.', '가격이 20일 평균 아래에 있습니다.')); s--; }
+  if (m60 && px > m60) { good.push(T('Price is above the 60-day average.', '가격이 60일 평균 위에 있습니다.')); s++; } else if (m60) { bad.push(T('Price is below the 60-day average.', '가격이 60일 평균 아래에 있습니다.')); s--; }
+  if (r5 > 2) { good.push(T(`Up ${r5.toFixed(1)}% over 5 days.`, `5일 동안 ${r5.toFixed(1)}% 올랐습니다.`)); s++; } else if (r5 < -2) { bad.push(T(`Down ${Math.abs(r5).toFixed(1)}% over 5 days.`, `5일 동안 ${Math.abs(r5).toFixed(1)}% 내렸습니다.`)); s--; }
+  if (r20 > 5) { good.push(T(`Up ${r20.toFixed(1)}% over 20 days.`, `20일 동안 ${r20.toFixed(1)}% 올랐습니다.`)); s++; } else if (r20 < -5) { bad.push(T(`Down ${Math.abs(r20).toFixed(1)}% over 20 days.`, `20일 동안 ${Math.abs(r20).toFixed(1)}% 내렸습니다.`)); s--; }
+  if (m5 && m10 && m20 && m5 > m10 && m10 > m20) { good.push(T('Short averages stacked bullish (5 > 10 > 20).', '단기 이동평균이 정배열입니다 (5 > 10 > 20).')); s++; } else if (m5 && m10 && m20 && m5 < m10 && m10 < m20) { bad.push(T('Short averages stacked bearish (5 < 10 < 20).', '단기 이동평균이 역배열입니다 (5 < 10 < 20).')); s--; }
+  const dRes = (res / px - 1) * 100, dSup = (px / sup - 1) * 100;
+  if (dRes < 3) { bad.push(T(`Within ${dRes.toFixed(1)}% of the 20-day high ${fmt(res)}.`, `20일 최고가 ${fmt(res)}까지 ${dRes.toFixed(1)}% 이내입니다.`)); s -= 0.5; }
+  if (dSup < 3) { good.push(T(`Holding near the 20-day low ${fmt(sup)}.`, `20일 최저가 ${fmt(sup)} 근처에서 버티고 있습니다.`)); s += 0.5; }
+  const label = s >= 3 ? T('Bullish', '강세') : s >= 1 ? T('Constructive', '긍정적') : s <= -3 ? T('Defensive', '방어적') : T('Mixed', '혼조');
+  return { score: s, label, good, bad, support: r2(sup), resistance: r2(res), ret5: r2(r5), ret20: r2(r20) };
+};
+
+/* ---------- key numbers ---------- */
+const keyNumbers = D => {
+  const d = D.daily, w = D.weekly, last = d[d.length - 1], px = last.c, yr = D.r.kind === 'crypto' ? 365 : D.r.kind === 'fx' ? 260 : 252;
+  const pct = (a, b) => a != null && b ? (a / b - 1) * 100 : null;
+  const retD = k => d.length > k ? pct(px, d[d.length - 1 - k].c) : null;
+  const retW = k => w && w.length > k ? pct(px, w[w.length - 1 - k].c) : null;
+  const yb = w ? [...w].reverse().find(b => b.d < last.d.slice(0, 4) + '-01-01') : null;
+  const y1 = w ? w.slice(-52) : d.slice(-yr), hi = Math.max(...y1.map(b => b.h)), lo = Math.min(...y1.map(b => b.l));
+  const lr = d.slice(-21).map((b, i, a) => i ? Math.log(b.c / a[i - 1].c) : 0).slice(1), mu = lr.reduce((t, x) => t + x, 0) / lr.length;
+  const vol = lr.length > 2 ? Math.sqrt(lr.reduce((t, x) => t + (x - mu) ** 2, 0) / (lr.length - 1) * yr) * 100 : null;
+  let peak = -Infinity, mdd = 0; y1.forEach(b => { peak = Math.max(peak, b.c); mdd = Math.min(mdd, b.c / peak - 1); });
+  let up = 0; for (let i = Math.max(1, d.length - 20); i < d.length; i++) if (d[i].c > d[i - 1].c) up++;
+  const wl = w ? w[w.length - 1] : null, hasVol = d.some(b => b.v);
+  return { chg_1d_pct: retD(1), ret_1w_pct: retD(yr === 365 ? 7 : 5), ret_1m_pct: retW(4) ?? retD(21), ret_3m_pct: retW(13) ?? retD(63), ret_6m_pct: retW(26), ret_1y_pct: retW(52), ytd_pct: yb ? pct(px, yb.c) : null, ret_3y_pct: retW(156), ret_5y_pct: retW(260),
+    high_52w: hi, low_52w: lo, from_52w_high_pct: pct(px, hi), from_52w_low_pct: pct(px, lo), max_drawdown_1y_pct: mdd * 100,
+    volatility_20d_annual_pct: vol, atr14: last.atr, atr_pct_of_price: last.atr ? last.atr / px * 100 : null,
+    avg_volume_20d: hasVol ? last.v20 : null, volume_vs_avg: hasVol && last.v20 ? last.v / last.v20 : null,
+    vs_ma20_pct: pct(px, last.f), vs_ma50_pct: pct(px, last.s), vs_weekly_ma40_pct: wl ? pct(px, wl.s) : null,
+    rsi14: last.rsi, macd_hist: last.hist, up_days_last_20: up, history: w ? `${w.length} weeks (from ${w[0].d})` : `${d.length} days` };
+};
+const renderKeys = K => {
+  const T = [], P = (l, v) => v != null && T.push([l, `<b class="${v > 0 ? 'bull' : v < 0 ? 'bear' : ''}">${sgn(v)}</b>`]);
+  P('1 day', K.chg_1d_pct); P('1 week', K.ret_1w_pct); P('1 month', K.ret_1m_pct); P('3 months', K.ret_3m_pct); P('6 months', K.ret_6m_pct); P('1 year', K.ret_1y_pct); P('Year to date', K.ytd_pct); P('3 years', K.ret_3y_pct); P('5 years', K.ret_5y_pct);
+  T.push(['52-week high', `<b>${esc(fmt(K.high_52w))}</b><small>${L(sgn(K.from_52w_high_pct) + ' from it', '최고가 대비 ' + sgn(K.from_52w_high_pct))}</small>`]);
+  T.push(['52-week low', `<b>${esc(fmt(K.low_52w))}</b><small>${L(sgn(K.from_52w_low_pct) + ' from it', '최저가 대비 ' + sgn(K.from_52w_low_pct))}</small>`]);
+  T.push(['Biggest drop, 1 year', `<b class="bear">${sgn(K.max_drawdown_1y_pct)}</b><small>${L('peak to trough', '고점에서 저점까지')}</small>`]);
+  if (K.volatility_20d_annual_pct != null) T.push(['Volatility', `<b>${K.volatility_20d_annual_pct.toFixed(0)}%</b><small>${L('20-day, yearly rate', '20일 기준, 연율')}</small>`]);
+  if (K.atr14 != null) T.push(['Average daily range', `<b>${esc(fmt(K.atr14))}</b><small>${L(K.atr_pct_of_price.toFixed(1) + '% of price (ATR 14)', '가격의 ' + K.atr_pct_of_price.toFixed(1) + '% (ATR 14)')}</small>`]);
+  if (K.avg_volume_20d) T.push(['Average volume', `<b>${big(K.avg_volume_20d)}</b><small>${K.volume_vs_avg ? L('last bar ' + K.volume_vs_avg.toFixed(1) + '× average', '마지막 봉은 평균의 ' + K.volume_vs_avg.toFixed(1) + '배') : '–'}</small>`]);
+  [['vs 20-day average', K.vs_ma20_pct], ['vs 50-day average', K.vs_ma50_pct], ['vs 200-day (weekly MA40)', K.vs_weekly_ma40_pct]].forEach(([l, v]) => P(l, v));
+  if (K.rsi14 != null) T.push(['RSI 14', `<b>${K.rsi14.toFixed(1)}</b><small>${K.rsi14 >= 70 ? L('overbought zone', '과매수 구간') : K.rsi14 <= 30 ? L('oversold zone', '과매도 구간') : L('neutral zone', '중립 구간')}</small>`]);
+  if (K.macd_hist != null) T.push(['MACD', `<b class="${K.macd_hist >= 0 ? 'bull' : 'bear'}">${K.macd_hist >= 0 ? L('Above signal', '시그널선 위') : L('Below signal', '시그널선 아래')}</b>`]);
+  T.push(['Up days', `<b>${L(K.up_days_last_20 + ' of 20', '20일 중 ' + K.up_days_last_20 + '일')}</b>`]);
+  $('kgrid').innerHTML = T.map(([l, v]) => `<div>${esc(l)}${v}</div>`).join('');
+  const hist = data.weekly ? L(`${data.weekly.length} weeks (from ${data.weekly[0].d})`, `${data.weekly[0].d}부터 ${data.weekly.length}주`) : L(`${data.daily.length} days`, `${data.daily.length}일`);
+  $('kNote').textContent = L(`${data.r.id}, worked out from ${hist} of history. Prices in ${data.r.cur}.`, `${data.r.id}, ${hist} 가격 이력으로 계산. 가격 단위 ${data.r.cur}.`);
+};
+
+/* ---------- chart ---------- */
+const COL = { up: '#16a34a', dn: '#dc2626', f: '#2563eb', s: '#f59e0b', rsi: '#0f766e' };
+const drawChart = (ctx, W, H, bars, o) => {
+  const { ink, grid, bg, title, levels = [], hover = -1 } = o, tr = o.tr || (t => t);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (!bars || !bars.length) { ctx.fillStyle = ink; ctx.font = '15px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tr('The chart appears here after you analyze a ticker'), W / 2, H / 2); return null; }
+  const padL = 10, padR = 64, top = 28, pH = (H - top) * 0.62, vTop = top + pH + 8, vH = (H - top) * 0.14, rTop = vTop + vH + 12, rH = H - rTop - 22;
+  const lv = levels.map(l => l.v).filter(v => v != null);
+  const lo = Math.min(...bars.map(b => b.l), ...lv), hi = Math.max(...bars.map(b => b.h), ...lv), pad = (hi - lo) * 0.04 || 1;
+  const y = v => top + pH * (1 - (v - (lo - pad)) / ((hi + pad) - (lo - pad)));
+  const step = (W - padL - padR) / bars.length, x = i => padL + step * (i + 0.5), bw = Math.max(1, step * 0.65);
+  ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, yy = y(v); ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke(); ctx.fillStyle = ink; ctx.fillText(fmt(v), W - padR + 6, yy + 4); }
+  bars.forEach((b, i) => { const c = b.c >= b.o ? COL.up : COL.dn; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x(i), y(b.h)); ctx.lineTo(x(i), y(b.l)); ctx.stroke(); const t = y(Math.max(b.o, b.c)), bt = y(Math.min(b.o, b.c)); ctx.fillRect(x(i) - bw / 2, t, bw, Math.max(1, bt - t)); });
+  [['f', COL.f], ['s', COL.s]].forEach(([k, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); let on = false; bars.forEach((b, i) => { if (b[k] == null) return; on ? ctx.lineTo(x(i), y(b[k])) : ctx.moveTo(x(i), y(b[k])); on = true; }); ctx.stroke(); });
+  ctx.lineWidth = 1.2;
+  const lvs = levels.filter(l => l.v != null).map(l => ({ ...l, yy: y(l.v) })).sort((a, b) => a.yy - b.yy);
+  let lastY = -1e9; lvs.forEach(l => { l.ly = Math.max(l.yy - 4, lastY + 13); lastY = l.ly; });
+  lvs.forEach(l => { ctx.strokeStyle = l.c; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(padL, l.yy); ctx.lineTo(W - padR, l.yy); ctx.stroke(); ctx.setLineDash([]); ctx.font = '600 11px Inter,sans-serif'; const tx = `${l.l} ${fmt(l.v)}`; ctx.fillStyle = bg; ctx.globalAlpha = .85; ctx.fillRect(padL + 2, l.ly - 10, ctx.measureText(tx).width + 4, 13); ctx.globalAlpha = 1; ctx.fillStyle = l.c; ctx.fillText(tx, padL + 4, l.ly); });
+  ctx.font = '11px Inter,sans-serif';
+  const vmax = Math.max(...bars.map(b => b.v || 0)) || 1;
+  bars.forEach((b, i) => { ctx.fillStyle = (b.c >= b.o ? COL.up : COL.dn) + '99'; const h = vH * (b.v || 0) / vmax; ctx.fillRect(x(i) - bw / 2, vTop + vH - h, bw, h); });
+  ctx.fillStyle = ink; ctx.fillText(tr(bars.some(b => b.v) ? 'Volume' : 'No volume'), W - padR + 6, vTop + 10);
+  const ry = v => rTop + rH * (1 - v / 100);
+  ctx.strokeStyle = grid; [30, 70].forEach(v => { ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(padL, ry(v)); ctx.lineTo(W - padR, ry(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillText(v, W - padR + 6, ry(v) + 4); });
+  ctx.strokeStyle = COL.rsi; ctx.lineWidth = 1.4; ctx.beginPath(); let on = false; bars.forEach((b, i) => { if (b.rsi == null) return; on ? ctx.lineTo(x(i), ry(b.rsi)) : ctx.moveTo(x(i), ry(b.rsi)); on = true; }); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.fillText('RSI 14', padL + 2, rTop + 10);
+  const every = Math.max(1, Math.ceil(bars.length / (W / 90)));
+  ctx.fillStyle = ink; ctx.textAlign = 'center';
+  bars.forEach((b, i) => { if (i % every === 0) ctx.fillText(b.d.slice(2), x(i), H - 6); });
+  const hv = hover >= 0 && hover < bars.length ? hover : -1, b = bars[hv >= 0 ? hv : bars.length - 1];
+  if (hv >= 0) { ctx.strokeStyle = ink; ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(x(hv), top); ctx.lineTo(x(hv), H - 20); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.textAlign = 'left'; ctx.font = '600 12px Inter,sans-serif'; ctx.fillStyle = ink;
+  const head = title ? title + '   ' : '';
+  const rest = W < 520 ? `${b.d}  C ${fmt(b.c)}  Vol ${big(b.v)}` : `${b.d}  O ${fmt(b.o)}  H ${fmt(b.h)}  L ${fmt(b.l)}  C ${fmt(b.c)}  Vol ${big(b.v)}${b.rsi != null ? '  RSI ' + b.rsi.toFixed(1) : ''}`;
+  ctx.fillText(head + rest, padL + 2, 17);
+  return { padL, step, n: bars.length };
+};
+
+let data = null, view = 'd', hover = -1, geo = null, current = null;
+const planLevels = () => {
+  if (!data || !current || !current.real) return [];
+  const p = current.plan, L = [];
+  if (current.mode !== 'sell' && n(p.entry?.price) != null) L.push({ v: n(p.entry.price), l: LANG === 'ko' ? '진입' : 'Entry', c: '#2563eb' });
+  if (current.mode === 'sell' && n(current.hold?.cost) != null) L.push({ v: n(current.hold.cost), l: LANG === 'ko' ? '매수가' : 'Bought', c: '#6b7280' });
+  if (current.mode === 'sell' && p.verdict === 'SELL' && n(p.sell_price) != null) L.push({ v: n(p.sell_price), l: LANG === 'ko' ? '매도' : 'Sell', c: '#c2410c' });
+  if (n(p.stop_loss?.price) != null) L.push({ v: n(p.stop_loss.price), l: LANG === 'ko' ? '손절' : 'Stop', c: COL.dn });
+  (p.targets || []).forEach(t => n(t.price) != null && L.push({ v: n(t.price), l: t.label || (LANG === 'ko' ? '목표' : 'Target'), c: COL.up }));
+  return L;
+};
+const shown = () => data ? (view === 'd' ? data.daily.slice(-100) : data.weekly ? data.weekly.slice(-104) : null) : null;
+const draw = () => {
+  const cv = $('cv'), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  const dpr = devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.body);
+  geo = drawChart(ctx, W, H, shown(), { ink: cs.color, grid: cs.getPropertyValue('--line').trim() || '#e2e2e2', bg: cs.backgroundColor, levels: planLevels(), hover, tr: tx });
+};
+let raf = 0; const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+const ro = new ResizeObserver(redraw); ro.observe($('cv'));
+const themeObs = new MutationObserver(redraw); themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+const pick = e => { if (!geo) return; const r = $('cv').getBoundingClientRect(); hover = Math.max(0, Math.min(geo.n - 1, Math.floor((e.clientX - r.left - geo.padL) / geo.step))); redraw(); };
+$('cv').addEventListener('pointermove', pick); $('cv').addEventListener('pointerdown', pick);
+$('cv').addEventListener('pointerleave', () => { hover = -1; redraw(); });
+$('cv').addEventListener('keydown', e => { if (!geo) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); hover = Math.max(0, Math.min(geo.n - 1, (hover < 0 ? geo.n - 1 : hover) + (e.key === 'ArrowLeft' ? -1 : 1))); redraw(); } if (e.key === 'Escape') { hover = -1; redraw(); } });
+const setTab = v => { view = v; hover = -1; $('tabD').setAttribute('aria-selected', String(v === 'd')); $('tabW').setAttribute('aria-selected', String(v === 'w')); redraw(); };
+$('tabD').addEventListener('click', () => setTab('d')); $('tabW').addEventListener('click', () => setTab('w'));
+const chartBlob = (bars, title) => new Promise(res => {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 760;
+  drawChart(c.getContext('2d'), 1200, 760, bars, { ink: '#111111', grid: '#e5e5e5', bg: '#ffffff', title });
+  c.toBlob(b => res(b), 'image/png');
+});
+
+/* ---------- prompt ---------- */
+const system = (mode, short, lang) => {
+  const ko = lang === 'ko';
+  const sell = mode === 'sell';
+  const head = sell
+    ? `You are a disciplined swing trader and risk manager. The trader ALREADY OWNS this instrument and asks one question: should I sell it now, or keep holding? Analyze the chart images, price data, indicators and news you are given and answer SELL or HOLD with a clear plan. Protecting capital and locking in gains both count; never force either answer.`
+    : `You are a disciplined swing trader and risk manager. The trader does NOT own this instrument and asks one question: should I buy it? Analyze the chart images, price data, indicators and news you are given and answer BUY or DONT_BUY with a clear plan. Capital preservation comes first; DONT_BUY is a valid, often correct, answer.`;
+  const rules = sell ? `Decision rules (the trader owns it):
+- SELL when the trend has broken, the reason to own it is gone, price is stalling at major resistance or a target with weakening momentum, or the downside to the nearest support is clearly bigger than the upside to the next resistance. Selling part is allowed: say it in "action" (e.g. "Sell half now near 158, keep the rest with a stop at 150") and set "sell_fraction" (0.5 for half, 1 for all).
+- HOLD when the trend and the story are intact. Then give a stop_loss (the close that means "get out"), TP1 and TP2 where to take profits with an action at each, and say in "action" what to do now.
+- Decide from today's chart and news, not from the buy price: what the trader paid does not change where price goes next. Mention their profit or loss only as context.
+- For SELL: "sell_price" is the price to sell at (about the last close to sell now, or a nearby level), "stop_loss" is where to get out of any part they keep, and "watchlist_trigger" says what would make it worth buying back.
+- Set "entry" to null in this mode.`
+    : `Decision rules (the trader does not own it):
+- BUY only with a concrete entry now or on a trigger likely to happen within the holding period, and reward:risk to TP1 at or above the trader's minimum. Otherwise DONT_BUY.
+- Entry has a concrete trigger (e.g. "daily close above 152.40 on above-average volume").
+- Stop-loss sits where the idea is proven wrong (beyond a swing level or about 1-1.5x ATR), not at an arbitrary percent.
+- TP1 and TP2 at real levels, with an action at each (e.g. sell half, move stop to breakeven).
+- If DONT_BUY, give the exact level or condition that would turn it into a buy, and still fill entry/stop/targets for that conditional setup.${short ? '\n- Shorting is allowed: if a short is clearly the better trade, you may answer SELL_SHORT with entry, stop and targets for the short.' : '\n- Never suggest a short sale.'}`;
+  const verdicts = sell ? 'SELL|HOLD' : short ? 'BUY|DONT_BUY|SELL_SHORT' : 'BUY|DONT_BUY';
+  return `${head}
+
+How to analyze (do every step):
+1. Trend: higher timeframe first (weekly), then daily for timing. Uptrend, downtrend or range? Where is price versus the moving averages?
+2. Levels: key support/resistance with exact prices, using the swing highs/lows provided and what you see on the charts.
+3. Momentum and volume: RSI, MACD, volume versus its 20-day average. Note divergences.
+4. Patterns: only name a pattern if it is clearly visible; say how confident you are.
+5. News (from a live web search, possibly in Korean or other languages; ignore items not about this instrument; write everything in ${ko ? 'Korean' : 'English'}): for each relevant item, rate impact (bullish/bearish/neutral), strength (low/med/high) and whether it looks priced in. Flag scheduled catalysts (earnings, Fed, CPI) inside the holding period if the news mentions them. If no news is provided, say the plan is chart-only and lower confidence.
+6. Confluence: does the news agree with the chart? If they conflict, say so and lower confidence. A rule-based scorecard is included as a second opinion; say in "confluence" whether you agree with it and why.
+
+${rules}
+Honesty rules:
+- Never invent data. Use only the numbers provided. Use null for prices you cannot determine.
+- Exact numbers, not vague words. Separate facts from interpretation.
+- "action" is one plain sentence telling the trader exactly what to do now.
+- Keep each text field short: one to three sentences.${ko ? '\n- Write every text value in natural Korean, the way Korean traders write. Keep the JSON keys, the verdict, the code values (bullish|bearish|neutral, low|med|high, support|resistance), the target labels TP1 and TP2, and all numbers exactly as specified.' : ''}
+- "facts": up to 8 useful facts (for stocks: sector, market cap, P/E, dividend yield, next earnings date, last quarter's results, analyst rating and target) taken ONLY from the web excerpts, each with its source domain. Leave out anything the excerpts don't state.
+
+Reply with ONE JSON object and nothing else, with exactly these keys:
+{"verdict":"${verdicts}","action":"","confidence":1-10,"thesis":"2-3 sentences",${sell ? '"sell_price":number|null,"sell_fraction":number|null,' : ''}"trend":"","key_levels":[{"price":0,"kind":"support|resistance","note":""}],"momentum_volume":"","patterns":"","news_assessment":[{"headline":"","date":"","impact":"bullish|bearish|neutral","strength":"low|med|high","priced_in":""}],"upcoming_catalysts":[""],"confluence":"","entry":${sell ? 'null' : '{"price":number|null,"zone_low":number|null,"zone_high":number|null,"trigger":""}'},"stop_loss":{"price":number|null,"reason":""},"targets":[{"label":"TP1","price":0,"action":""}],"exit_early_if":[""],"bull_case":"","bear_case":"","watchlist_trigger":"","facts_vs_interpretation":"","missing_info":"","facts":[{"label":"","value":"","source":""}]}`;
+};
+
+const csv = (bars, k) => 'date,open,high,low,close,volume,ma_fast,ma_slow,rsi14\n' + bars.slice(-k).map(b => [b.d, r2(b.o), r2(b.h), r2(b.l), r2(b.c), b.v == null ? '' : Math.round(b.v), r2(b.f), r2(b.s), r2(b.rsi)].join(',')).join('\n');
+const buildPrompt = (D, p) => {
+  const d = D.daily, last = d[d.length - 1], w = D.weekly, sc = D.score;
+  const snap = { last_close: r2(last.c), last_bar: last.d, MA20: r2(last.f), MA50: r2(last.s), weekly_MA10: w ? r2(w[w.length - 1].f) : null, weekly_MA40_about_200d: w ? r2(w[w.length - 1].s) : null,
+    RSI14: r2(last.rsi), MACD: r2(last.macd), MACD_hist: r2(last.hist), ATR14: r2(last.atr), volume_vs_20d_avg: last.v20 ? r2(last.v / last.v20) : null,
+    high_52w: w ? r2(Math.max(...w.slice(-52).map(b => b.h))) : null, low_52w: w ? r2(Math.min(...w.slice(-52).map(b => b.l))) : null };
+  const news = D.news.length ? D.news.map(x => `- [${x.date || 'undated'}] (${x.source}) ${x.title} :: ${x.text.slice(0, 450)}`).join('\n') : `- (none: ${D.newsNote || 'no headlines found'})`;
+  const facts = D.facts && D.facts.length ? D.facts.map(x => `- (${x.source}${x.date ? ', ' + x.date : ''}) ${x.title} :: ${x.text}`).join('\n') : '- (none)';
+  const H = D.hold || {}, sellQ = D.mode === 'sell';
+  const question = sellQ ? `Should I sell or keep holding? I own it${H.qty ? `: ${H.qty} ${unitWord(D.r)}` : ''}${H.cost ? `${H.qty ? ',' : ''} bought at ${H.cost} ${D.r.cur} (${sgn((last.c / H.cost - 1) * 100)} versus the last close)` : ' (buy price not given)'}.` : `Should I buy this? I don't own it yet.`;
+  return `${system(D.mode, p.short, D.lang)}
+
+## The trader's question
+${question}
+
+## Trader profile
+- Account size: ${fmtI(effAcct(p, D.r).acct)} ${D.r.cur}${baseCur(D.r.cur) !== p.acur ? ` (converted from ${fmtI(p.acct)} ${p.acur})` : ''} | Max risk per trade: ${p.risk}% | Minimum reward:risk 1:${p.rr}
+- Market: ${D.r.market} | Holding period: ${p.hold}
+- ${sellQ ? 'Already holding this position' : 'Allowed: ' + (p.short ? 'long + short' : 'long only')} | Avoid: ${p.avoid}
+
+## Instrument
+${D.r.id}${D.r.name ? ' (' + D.r.name + ')' : ''}: ${D.r.kind === 'fx' ? 'currency pair, ' + D.r.from + ' priced in ' + D.r.to + '. Forex has no volume data, so ignore volume.' : D.r.kind === 'crypto' ? 'cryptocurrency priced in USD. It trades 24/7.' : (D.r.unit ? (D.r.market === 'Index' ? 'market index' : 'futures contract') : (D.r.itype === 'ETF' ? 'ETF' : 'stock or ETF')) + ' on ' + D.r.market + ', prices in ' + D.r.cur + '.' + (D.src === 'Alpha Vantage' ? ' Weekly bars are split- and dividend-adjusted; daily bars are as traded.' : ' Bars are split-adjusted.')}${D.r.sector ? ' Sector: ' + D.r.sector + '.' : ''} Prices from ${D.src}, fetched ${D.at.toString()}.${D.live ? ' The market is open now, so the last daily bar is an unfinished session.' : ''}${/\.(KS|KQ)$/.test(D.r.y || '') ? ' KRX rules: daily price limit of ±30% from the previous close; regular session 09:00–15:30 KST.' : ''}
+
+## Indicator snapshot
+${JSON.stringify(snap)}
+
+## Key numbers (computed from the price history)
+${JSON.stringify(Object.fromEntries(Object.entries(D.keys).map(([k, v]) => [k, typeof v === 'number' ? r2(v) : v])))}
+
+## Rule-based scorecard (second opinion)
+${JSON.stringify({ score: sc.score, label: sc.label, bullish: sc.good, risks: sc.bad, support_20d: sc.support, resistance_20d: sc.resistance })}
+
+## Recent daily swing levels
+${JSON.stringify(swings(d))}
+
+## Last 40 daily bars (ma_fast = MA20, ma_slow = MA50)
+${csv(d, 40)}
+
+## Last 30 weekly bars (ma_fast = MA10w, ma_slow = MA40w)
+${w ? csv(w, 30) : '(not available)'}
+
+## News from a web search (latest first)
+${news}
+
+## Web excerpts for facts
+${facts}
+
+Attached images: the daily chart (last 100 bars, MA20/MA50, volume, RSI14)${w ? ' and the weekly chart (last 2 years, MA10w/MA40w, volume, RSI14)' : ''}. Analyze everything and return the JSON plan that answers the trader's question.`;
+};
+const parsePlan = text => { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('The answer had no plan in it.'); const o = JSON.parse(text.slice(a, b + 1)); if (!o.verdict) throw new Error('The answer was missing a verdict.'); return o; };
+
+/* ---------- risk math (done here, not by the model) ---------- */
+const unitWord = r => !r ? 'shares' : r.unit ? r.unit : r.kind === 'crypto' ? r.sym : r.kind === 'fx' ? 'units of ' + r.from : 'shares';
+const qty = v => v.toLocaleString(undefined, { maximumFractionDigits: 4 });
+const unitKo = u => LANG !== 'ko' ? u : u === 'shares' ? '주' : u === 'units' ? '단위' : u.replace(/^units of /, '');
+const riskMath = (plan, p, r) => {
+  const e = n(plan.entry?.price), s = n(plan.stop_loss?.price);
+  if (e == null || s == null || e === s || e <= 0) return null;
+  const cash = p.acct * p.risk / 100, per = Math.abs(e - s), fl = x => r && r.kind !== 'stock' ? Math.floor(x * 1e4) / 1e4 : Math.floor(x), raw = fl(cash / per), cap = fl(p.acct / e), units = Math.min(raw, cap);
+  const rr = (plan.targets || []).filter(t => n(t.price) != null).map(t => ({ label: t.label, rr: Math.abs(n(t.price) - e) / per }));
+  return { cash, per, raw, units, capped: raw > cap, value: units * e, rr, ok: rr.length > 0 && rr[0].rr >= p.rr, e, s, live: ['BUY', 'SELL_SHORT'].includes(plan.verdict) };
+};
+
+/* ---------- render ---------- */
+const SAMPLE = {"verdict":"DONT_BUY","action":"Don't buy yet. Wait for a daily close above 140.00 on strong volume.","confidence":4,"thesis":"Example only. Price is in a steep daily downtrend below its moving averages with RSI near 30. A long here fights the trend; a reclaim of the breakdown level on volume would be the first sign of a base.","trend":"Weekly and daily downtrend.","key_levels":[{"price":124.5,"kind":"support","note":"recent swing low"},{"price":140,"kind":"resistance","note":"breakdown level"}],"momentum_volume":"RSI near 30, MACD below signal, volume fading.","patterns":"None clear.","news_assessment":[],"upcoming_catalysts":[],"confluence":"Example.","entry":{"price":141,"zone_low":140,"zone_high":142,"trigger":"Daily close above 140.00 on above-average volume"},"stop_loss":{"price":131.5,"reason":"Back inside the range means the breakout failed"},"targets":[{"label":"TP1","price":160,"action":"Sell half, move stop to breakeven"},{"label":"TP2","price":171.5,"action":"Sell the rest at the swing high"}],"exit_early_if":["Daily close back below 134"],"bull_case":"Example.","bear_case":"Example.","watchlist_trigger":"Daily close above 140.00 on volume.","facts_vs_interpretation":"Example.","missing_info":"Run a real analysis.","facts":[],"_lang":"en","_sample":true};
+const SAMPLE_KO = {"verdict":"DONT_BUY","action":"아직 사지 마세요. 거래량이 실린 일봉 종가가 140.00 위로 올라설 때까지 기다리세요.","confidence":4,"thesis":"예시일 뿐입니다. 가격이 이동평균선 아래에서 가파른 일봉 하락 추세에 있고 RSI는 30 근처입니다. 지금 사면 추세를 거스르게 되며, 거래량을 동반해 이탈 지점을 되찾는 것이 바닥을 다지는 첫 신호입니다.","trend":"주봉과 일봉 모두 하락 추세.","key_levels":[{"price":124.5,"kind":"support","note":"최근 스윙 저점"},{"price":140,"kind":"resistance","note":"이탈 지점"}],"momentum_volume":"RSI 30 근처, MACD 시그널선 아래, 거래량 감소.","patterns":"뚜렷한 패턴 없음.","news_assessment":[],"upcoming_catalysts":[],"confluence":"예시.","entry":{"price":141,"zone_low":140,"zone_high":142,"trigger":"평균 이상 거래량으로 일봉 종가 140.00 돌파"},"stop_loss":{"price":131.5,"reason":"박스권 안으로 되돌아오면 돌파 실패"},"targets":[{"label":"TP1","price":160,"action":"절반 매도, 손절가를 본전으로 올리기"},{"label":"TP2","price":171.5,"action":"스윙 고점에서 나머지 매도"}],"exit_early_if":["일봉 종가가 다시 134 아래로"],"bull_case":"예시.","bear_case":"예시.","watchlist_trigger":"거래량을 동반한 일봉 종가 140.00 돌파.","facts_vs_interpretation":"예시.","missing_info":"실제 분석을 실행하세요.","facts":[],"_lang":"ko","_sample":true};
+current = { plan: L(SAMPLE, SAMPLE_KO), p: profile(), real: false };
+const VERD = { BUY: 'BUY', DONT_BUY: "DON'T BUY", SELL: 'SELL', HOLD: 'HOLD', SELL_SHORT: 'SELL SHORT', WAIT: 'WAIT', AVOID: 'AVOID' };
+const VERD_KO = { BUY: '매수', DONT_BUY: '매수 보류', SELL: '매도', HOLD: '보유', SELL_SHORT: '공매도', WAIT: '관망', AVOID: '회피' };
+const verd = v => (LANG === 'ko' ? VERD_KO : VERD)[v] || String(v).replace(/_/g, ' ');
+const KIND_KO = { support: '지지', resistance: '저항', bullish: '강세', bearish: '약세', neutral: '중립', low: '약', med: '중', high: '강' };
+const code = v => LANG === 'ko' ? KIND_KO[v] || v : v;
+const holdMath = (plan, H, last, acct, cu, uw) => {
+  const cost = n(H.cost), q = n(H.qty), stop = n(plan.stop_loss?.price), sp = n(plan.sell_price), sf = n(plan.sell_fraction);
+  if (last == null) return `<p class="note">${L('Run an analysis to see your position.', '분석을 실행하면 내 포지션이 나옵니다.')}</p>`;
+  const money = v => `<span class="num ${v >= 0 ? 'bull' : 'bear'}">${v >= 0 ? '+' : '−'}${esc(fmt(Math.abs(v)))}</span> ${cu}`;
+  const pctT = (a, b) => `<span class="num ${a >= b ? 'bull' : 'bear'}">${sgn((a / b - 1) * 100)}</span>`;
+  const rows = [];
+  if (q != null && q > 0) rows.push([L('Holding', '보유'), L(`<span class="num">${esc(qty(q))}</span> ${uw}, worth about <span class="num">${esc(fmt(q * last))}</span> ${cu} at ${esc(fmt(last))}`, `<span class="num">${esc(qty(q))}</span> ${uw}, ${esc(fmt(last))} 기준 약 <span class="num">${esc(fmt(q * last))}</span> ${cu}`)]);
+  if (cost != null && cost > 0) rows.push([L('Profit or loss now', '현재 손익'), L(`${pctT(last, cost)} from your buy price of ${esc(fmt(cost))}`, `매수가 ${esc(fmt(cost))} 대비 ${pctT(last, cost)}`) + (q ? ' · ' + money((last - cost) * q) : '')]);
+  if (plan.verdict === 'SELL' && sp != null) {
+    const part = sf != null && sf > 0 && sf <= 1 ? sf : 1, units = q ? (part < 1 ? Math.floor(q * part * 1e4) / 1e4 : q) : null;
+    const u2 = units != null && current.r && current.r.kind === 'stock' ? Math.floor(units) : units;
+    rows.push([L('If you sell', '매도하면'), L(`${part < 1 ? Math.round(part * 100) + '% ' : 'all '}at ${esc(fmt(sp))}${u2 ? `: <span class="num">${esc(qty(u2))}</span> ${uw} for about <span class="num">${esc(fmt(u2 * sp))}</span> ${cu}` : ''}${cost ? ` · ${pctT(sp, cost)} on what you paid` : ''}`, `${esc(fmt(sp))}에 ${part < 1 ? Math.round(part * 100) + '%' : '전량'}${u2 ? `: <span class="num">${esc(qty(u2))}</span> ${uw}, 약 <span class="num">${esc(fmt(u2 * sp))}</span> ${cu}` : ''}${cost ? ` · 매수가 대비 ${pctT(sp, cost)}` : ''}`) + (cost && u2 ? ' · ' + money((sp - cost) * u2) : '')]);
+  }
+  if (stop != null) rows.push([plan.verdict === 'SELL' ? L('Stop on the rest', '남은 물량 손절') : L('If the stop is hit', '손절가에 닿으면'), L(`${esc(fmt(stop))} is ${pctT(stop, last)} from the last close${q ? ' · ' + money((stop - last) * q) + ' from here' : ''}${q && acct ? ` (${(Math.abs(stop - last) * q / acct * 100).toFixed(1)}% of your account)` : ''}${cost ? ` · ${pctT(stop, cost)} on what you paid` : ''}`, `${esc(fmt(stop))}, 마지막 종가 대비 ${pctT(stop, last)}${q ? ' · 지금보다 ' + money((stop - last) * q) : ''}${q && acct ? ` (계좌의 ${(Math.abs(stop - last) * q / acct * 100).toFixed(1)}%)` : ''}${cost ? ` · 매수가 대비 ${pctT(stop, cost)}` : ''}`)]);
+  (plan.targets || []).filter(t => n(t.price) != null).forEach(t => rows.push([L(`At ${t.label || 'target'}`, `${t.label || '목표가'} 도달 시`), L(`${esc(fmt(n(t.price)))} is ${pctT(n(t.price), last)} from the last close${q ? ' · ' + money((n(t.price) - last) * q) + ' more' : ''}${cost ? ` · ${pctT(n(t.price), cost)} on what you paid` : ''}`, `${esc(fmt(n(t.price)))}, 마지막 종가 대비 ${pctT(n(t.price), last)}${q ? ' · ' + money((n(t.price) - last) * q) + ' 추가' : ''}${cost ? ` · 매수가 대비 ${pctT(n(t.price), cost)}` : ''}`)]));
+  return `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd translate="no">${v}</dd>`).join('')}</dl>${cost == null || q == null ? `<p class="note" style="margin-top:8px">${L(`Add your buy price and shares next to the ticker to see profit and loss in ${cu}.`, `종목 옆에 매수가와 보유 수량을 넣으면 ${cu} 기준 손익이 나옵니다.`)}</p>` : ''}`;
+};
+const kv = rows => rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd translate="no">${v}</dd>`).join('');
+const list = a => (a && a.length) ? `<ul>${a.map(x => `<li translate="no">${esc(x)}</li>`).join('')}</ul>` : '<p class="note">None given.</p>';
+const render = animate => {
+  const { plan, p } = current, en = plan.entry || {}, sl = plan.stop_loss || {};
+  const sellQ = current.mode === 'sell', H = current.hold || {}, lastPx = current.lastPx;
+  $('vd').textContent = verd(plan.verdict);
+  $('vd').className = 'fig-n ' + ({ BUY: 'v-go', HOLD: 'v-go', SELL: 'v-stop', DONT_BUY: 'v-stop', SELL_SHORT: 'v-stop', AVOID: 'v-stop' }[plan.verdict] || '');
+  $('cf').textContent = L(`Confidence ${plan.confidence ?? '?'}/10`, `신뢰도 ${plan.confidence ?? '?'}/10`);
+  $('qtag').textContent = sellQ ? L('You asked: should I sell?', '질문: 매도할까요?') : current.real ? L('You asked: should I buy?', '질문: 매수할까요?') : '';
+  $('th').textContent = plan.thesis || '';
+  const sf = n(plan.sell_fraction), sfTxt = sf != null && sf > 0 && sf < 1 ? L(` (sell ${Math.round(sf * 100)}% of the position)`, ` (보유분의 ${Math.round(sf * 100)}% 매도)`) : sf === 1 ? L(' (sell all)', ' (전량 매도)') : '';
+  $('kv').innerHTML = kv(sellQ ? [
+    ['Do this now', esc(plan.action)],
+    [plan.verdict === 'SELL' ? 'Sell at' : '', n(plan.sell_price) != null ? `<span class="num">${esc(fmt(n(plan.sell_price)))}</span>${esc(sfTxt)}` : ''],
+    [plan.verdict === 'SELL' ? 'Stop for any part you keep' : 'Sell if it closes below', n(sl.price) != null ? `<span class="num">${esc(fmt(n(sl.price)))}</span> ${esc(sl.reason)}` : ''],
+    ...(plan.targets || []).map(t => [`Take profit · ${t.label || 'Target'}`, `<span class="num">${esc(fmt(n(t.price)))}</span> ${esc(t.action)}`])
+  ] : [
+    ['Do this now', esc(plan.action)],
+    [plan.verdict === 'BUY' || plan.verdict === 'SELL_SHORT' ? 'Entry' : 'Entry if triggered', n(en.price) != null ? `<span class="num">${esc(fmt(n(en.price)))}</span>${n(en.zone_low) != null ? ` (${L('zone', '구간')} ${esc(fmt(n(en.zone_low)))}–${esc(fmt(n(en.zone_high)))})` : ''}` : ''],
+    ['Trigger', esc(en.trigger)],
+    ['Stop-loss', n(sl.price) != null ? `<span class="num">${esc(fmt(n(sl.price)))}</span> ${esc(sl.reason)}` : ''],
+    ...(plan.targets || []).map(t => [t.label || 'Target', `<span class="num">${esc(fmt(n(t.price)))}</span> ${esc(t.action)}`])
+  ]);
+  const ea = effAcct(p, current.r), r = sellQ ? null : riskMath(plan, { ...p, acct: ea.acct }, current.r), uw = esc(unitKo(unitWord(current.r))), cu = esc(current.r && current.r.cur !== '?' ? current.r.cur : (p.acur || 'USD'));
+  const curNote = ea.note ? `<p class="note" style="margin-top:6px">${esc(ea.note)}</p>` : '';
+  $('sizeH').textContent = sellQ ? 'Your position' : 'Position size';
+  if (sellQ) {
+    const stop = n(sl.price), warn = [];
+    if (plan.verdict === 'HOLD' && stop == null) warn.push(L('Opus gave no stop. Decide where you would get out before you keep holding.', 'Opus가 손절가를 주지 않았습니다. 계속 보유하기 전에 어디서 나올지 정하세요.'));
+    if (plan.verdict === 'HOLD' && stop != null && lastPx != null && stop >= lastPx) warn.push(L('The last close is already at or below the stop level.', '마지막 종가가 이미 손절가 이하입니다.'));
+    $('warnBox').innerHTML = warn.map(w => `<p class="warn">${esc(w)}</p>`).join('');
+    $('size').innerHTML = holdMath(plan, H, lastPx, ea.acct, cu, uw);
+  } else {
+    $('warnBox').innerHTML = r && r.live && !r.ok ? `<p class="warn">${L(`TP1 reward:risk is below your 1:${esc(p.rr)} minimum. Treat this as DON'T BUY.`, `TP1 손익비가 최소 기준 1:${esc(p.rr)}보다 낮습니다. 매수 보류로 보세요.`)}</p>` : '';
+    $('size').innerHTML = r ? `${r.live ? '' : `<p class="note" style="margin-bottom:6px">${L('Only if the trigger happens:', '진입 조건이 충족될 때만:')}</p>`}<p style="margin:0" translate="no"><span class="num" style="font-size:28px">${qty(r.units)}</span> ${L(`${uw}, about <span class="num">${esc(fmt(r.value))}</span> ${cu}, risking <span class="num">${esc(fmt(r.cash))}</span>.`, `${uw}, 약 <span class="num">${esc(fmt(r.value))}</span> ${cu}, 감수할 손실 <span class="num">${esc(fmt(r.cash))}</span>.`)}</p>
+    <p class="note" style="margin-top:4px" translate="no">(${esc(fmtI(ea.acct))} × ${esc(p.risk)}%) ÷ |${esc(fmt(r.e))} − ${esc(fmt(r.s))}| = ${esc(fmt(r.cash))} ÷ ${esc(fmt(r.per))} = ${qty(r.raw)} ${uw}${r.capped ? L(`, capped to ${qty(r.units)} so it fits your account without leverage`, `, 레버리지 없이 계좌에 맞도록 ${qty(r.units)}(으)로 제한`) : ''}.</p>
+    <p style="margin:6px 0 0" translate="no">${L('Reward:risk', '손익비')} ${r.rr.map(x => `${esc(x.label)} <span class="num">1:${x.rr.toFixed(2)}</span>`).join(', ')}</p>`
+    : `<p class="note" translate="no">${L('No position.', '포지션 없음.')} ${plan.watchlist_trigger ? L('Watch for: ', '지켜볼 신호: ') + esc(plan.watchlist_trigger) : ''}</p>`;
+    if (r) $('size').insertAdjacentHTML('beforeend', curNote);
+  }
+  $('read').innerHTML = kv([['Trend', esc(plan.trend)], ['Momentum', esc(plan.momentum_volume)], ['Patterns', esc(plan.patterns)], ['Confluence', esc(plan.confluence)],
+    ['Levels', (plan.key_levels || []).map(k => `<span class="num">${esc(fmt(n(k.price)))}</span> ${esc(code(k.kind))}${k.note ? ' (' + esc(k.note) + ')' : ''}`).join('<br>')]]);
+  const na = plan.news_assessment || [];
+  $('nw').innerHTML = na.length ? `<tr><th>Headline</th><th>Impact</th><th>Priced in</th></tr>` + na.map(x => `<tr translate="no"><td>${esc(x.headline)}<br><span class="note">${esc(x.date)}</span></td><td><span class="tag ${x.impact === 'bullish' ? 'bull' : x.impact === 'bearish' ? 'bear' : ''}">${esc(code(x.impact))} · ${esc(code(x.strength))}</span></td><td>${esc(x.priced_in)}</td></tr>`).join('')
+    : `<tr><td class="note">${esc(current.newsNote || 'No news assessed.')}</td></tr>`;
+  const fx = (plan.facts || []).filter(f => f && f.label && f.value);
+  $('facts').innerHTML = fx.length ? kv(fx.map(f => [f.label, `${esc(f.value)}${f.source ? ` <span class="note">(${esc(f.source)})</span>` : ''}`])) : `<dt></dt><dd class="note">${current.real ? 'None found in the web search.' : 'Appears after an analysis.'}</dd>`;
+  const cats = (plan.upcoming_catalysts || []).filter(Boolean);
+  $('cat').innerHTML = cats.length ? `<p style="margin:12px 0 0;font-weight:600">Upcoming catalysts</p>${list(cats)}` : '';
+  $('ex').innerHTML = `<p style="margin:0;font-weight:600">Exit early if</p>${list(plan.exit_early_if)}<dl class="kv" style="margin-top:10px">${kv([['Bull case', esc(plan.bull_case)], ['Bear case', esc(plan.bear_case)], ['Watch for', esc(plan.watchlist_trigger)]])}</dl>`;
+  $('hon').innerHTML = `<dl class="kv">${kv([['Facts vs view', esc(plan.facts_vs_interpretation)], ['Missing', esc(plan.missing_info)]])}</dl>`;
+  if (animate) { const o = $('out'); o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh'); }
+  redraw();
+};
+const renderHeadlines = list => { $('hl').innerHTML = list && list.length ? `<ul class="hl" translate="no">${list.map(x => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<span class="note"> · ${esc(x.source)}${x.date ? ' · ' + esc(x.date) : ''}</span></li>`).join('')}</ul>` : `<p class="note">${esc((data && data.newsNote) || 'Headlines appear here after you analyze a ticker.')}</p>`; };
+const renderQuote = () => {
+  const d = data.daily, a = d[d.length - 1], b = d[d.length - 2], ch = a.c - b.c, pct = ch / b.c * 100;
+  $('qpx').textContent = fmt(a.c);
+  $('qchg').textContent = `${ch >= 0 ? '+' : ''}${fmt(ch)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+  $('qchg').className = 'chg ' + (ch >= 0 ? 'bull' : 'bear');
+  $('qname').textContent = `${data.r.id}${data.r.name ? ' · ' + data.r.name : ''} · ${tx(data.r.market)} · ${data.r.cur} · ${L('last bar', '마지막 봉')} ${a.d}`;
+};
+const renderScore = () => {
+  const sc = scorecard(data.daily, LANG);
+  $('scNote').textContent = L(`${data.r.id}: ${sc.label} (score ${sc.score > 0 ? '+' : ''}${sc.score}). 5-day ${sgn(sc.ret5)}, 20-day ${sgn(sc.ret20)}. 20-day range ${fmt(sc.support)} to ${fmt(sc.resistance)}.`, `${data.r.id}: ${sc.label} (점수 ${sc.score > 0 ? '+' : ''}${sc.score}). 5일 ${sgn(sc.ret5)}, 20일 ${sgn(sc.ret20)}. 20일 범위 ${fmt(sc.support)}~${fmt(sc.resistance)}.`);
+  $('scDot').style.left = Math.max(3, Math.min(97, 50 + sc.score * 10)) + '%';
+  $('scFac').innerHTML = `<div><b class="bull">${L('Supports', '긍정 요인')}</b>${list(sc.good)}</div><div><b class="bear">${L('Risks', '위험 요인')}</b>${list(sc.bad)}</div>`;
+};
+[...PF, 'short'].forEach(k => $(k).addEventListener('change', () => { saveProfile(); current.p = profile(); render(false); if (k === 'acur' && current.r && mcp) ensureRate(current.r, current.p).then(() => render(false)); }));
+$('chips').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || busy) return; $('tk').value = b.dataset.t; $('form').requestSubmit(); });
+
+/* ---------- question: should I buy or should I sell ---------- */
+let qMode = store.get('aiTraderQ') === 'sell' ? 'sell' : 'buy';
+const holds = store.get('aiTraderHold') || {};
+const tkId = () => { const v = $('tk').value.replace(/[^\p{L}\p{N}.\-\/=&^ ]/gu, '').trim(); if (!v) return ''; const r = resolve(v); return r.kind === 'search' ? '' : r.id; };
+const holdFor = id => {
+  if (!$('cost').dataset.dirty && ($('cost').dataset.for || '') !== id) { const h = holds[id] || {}; $('cost').value = h.cost ?? ''; $('qty').value = h.qty ?? ''; }
+  $('cost').dataset.for = id; $('cost').dataset.dirty = '';
+  const h = { cost: n($('cost').value), qty: n($('qty').value) };
+  if (h.cost != null && h.cost <= 0) h.cost = null; if (h.qty != null && h.qty <= 0) h.qty = null;
+  if (h.cost != null || h.qty != null) holds[id] = h; else delete holds[id];
+  const ks = Object.keys(holds); ks.slice(0, Math.max(0, ks.length - 40)).forEach(k => delete holds[k]);
+  store.set('aiTraderHold', holds); return h;
+};
+const setQ = m => {
+  qMode = m; store.set('aiTraderQ', m);
+  document.querySelectorAll('#qmode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === m)));
+  document.querySelectorAll('.own').forEach(e => e.hidden = m !== 'sell');
+  if (m === 'sell') { const id = tkId(); if (id && !$('cost').dataset.dirty && ($('cost').dataset.for || '') !== id) { const h = holds[id] || {}; $('cost').value = h.cost ?? ''; $('qty').value = h.qty ?? ''; $('cost').dataset.for = id; } }
+};
+document.querySelectorAll('#qmode button').forEach(b => b.addEventListener('click', () => {
+  setQ(b.dataset.q);
+  if (!busy && data && current && current.real && current.mode !== qMode) setStatus(`Press Analyze to ask Opus "Should I ${qMode}?" about ${data.r.id}.`);
+}));
+['cost', 'qty'].forEach(k => $(k).addEventListener('input', () => { $('cost').dataset.dirty = '1'; }));
+setQ(qMode);
+
+/* ---------- analyze ---------- */
+let busy = false, ctrl = null, timer = 0;
+const explain = e => {
+  const c = e && e.code;
+  if (['site_key', 'site_credit', 'site_limit', 'access_code', 'refusal', 'too_big', 'bad_request'].includes(c)) return e.message;
+  if (e && e.ps && ['server_not_connected', 'needs_reauth', 'selection_required', 'not_in_manifest', 'approval_required', 'consent_required'].includes(c)) return c === 'needs_reauth' || c === 'server_not_connected' || c === 'selection_required' ? 'Parallel Search is not connected. Add it in claude.ai Settings → Connectors, then try again.' : 'This page needs your OK to use Parallel Search. Press Analyze again and choose Allow.';
+  if (c === 'yf_error') return 'Yahoo prices could not be loaded: ' + e.message;
+  if (c === 'ps_error') return 'Parallel Search failed: ' + e.message;
+  if (c === 'server_not_connected' || c === 'needs_reauth' || c === 'selection_required') return 'Alpha Vantage is not connected. Connect it in claude.ai Settings → Connectors, then try again.';
+  if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'This page needs your OK to use Alpha Vantage. Press Analyze again and choose Allow.';
+  if (c === 'blocked_by_policy') return 'Alpha Vantage is not available to this page.';
+  if (c === 'av_limit') { store.set('avUse', { d: today(), n: 25 }); showQuota(); return 'Alpha Vantage free limit reached for today (25 requests). Re-run a ticker you checked in the last 30 minutes, or try tomorrow.'; }
+  if (c === 'burst') return 'Alpha Vantage asked to slow down. Wait a few seconds and press Analyze again.';
+  if (c === 'av_error') return e.message;
+  if (c === 'cancelled' || (e && e.name === 'AbortError')) return 'Stopped.';
+  if (c === 'not_granted') return 'Claude access was not allowed for this page. Press Analyze again and choose Allow.';
+  if (c === 'rate_limited') return 'Claude is busy right now. Wait a minute and try again.';
+  if (c === 'server_unavailable') return 'Alpha Vantage did not answer. Try again in a moment.';
+  return 'Could not finish: ' + (e && e.message || e);
+};
+const failStep = e => { const s = STEPS.find(([id]) => $('st-' + id).dataset.s === 'run'); if (s) step(s[0], 'fail', e && e.code === 'cancelled' ? 'Stopped' : 'Failed'); };
+
+const searchSymbols = async q => {
+  let ms = [];
+  const ascii = /^[\x20-\x7e]+$/.test(q);
+  if (!ascii && !psDown) {
+    try { ms = await krCodes(q); ms.forEach(x => remember([{ ...x, sym: x.sym + '.KS' }, { ...x, sym: x.sym + '.KQ' }])); } catch (e) { if (e.code === 'cancelled') throw e; }
+    $('dym').innerHTML = ms.length ? '<span class="note">Did you mean:</span>' + ms.map(x => `<button type="button" data-t="${esc(x.sym)}">${esc(x.sym)} · ${esc(x.name)} · Korea</button>`).join('') : '';
+    return ms;
+  }
+  if (!psDown) {
+    try {
+      const j = await yfetch(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0&_=${bucket(60)}`);
+      ms = (j.quotes || []).filter(x => x.symbol && x.quoteType !== 'OPTION').map(x => ({ sym: String(x.symbol).toUpperCase(), name: x.longname || x.shortname || '', region: x.exchDisp || x.exchange || '', type: x.typeDisp || '', sector: x.sector || '', industry: x.industry || '' }));
+    } catch (e) { if (e.code === 'cancelled') throw e; }
+  }
+  if (!ms.length && ascii) {
+    try {
+      const sp = await callAV('SYMBOL_SEARCH', { keywords: q, datatype: 'json' });
+      ms = (sp.bestMatches || []).map(m => ({ sym: m['1. symbol'], name: m['2. name'], type: m['3. type'], region: m['4. region'], cur: m['8. currency'] })).filter(x => x.sym);
+    } catch (e) { if (e.code === 'cancelled' || e.code === 'av_limit') throw e; }
+  }
+  ms = ms.slice(0, 8); remember(ms);
+  $('dym').innerHTML = ms.length ? '<span class="note">Did you mean:</span>' + ms.map(x => `<button type="button" data-t="${esc(x.sym)}" title="${esc(x.name)}">${esc(x.sym)} · ${esc(String(x.name || '').slice(0, 26))} · ${esc(x.region)}</button>`).join('') : '';
+  return ms;
+};
+$('dym').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b || busy) return; $('tk').value = b.dataset.t; $('dym').innerHTML = ''; $('form').requestSubmit(); });
+document.querySelector('header').addEventListener('click', e => { const x = e.target.closest('.ex'); if (!x || busy) return; $('tk').value = x.textContent; $('form').requestSubmit(); });
+
+const loadDaily = async r => {
+  if (r.kind === 'crypto') return toBars(await callAV('DIGITAL_CURRENCY_DAILY', { symbol: r.sym, market: 'USD', datatype: 'csv' }));
+  if (r.kind === 'fx') return toBars(await callAV('FX_DAILY', { from_symbol: r.from, to_symbol: r.to, outputsize: 'compact', datatype: 'csv' }));
+  return toBars(await callAV('TIME_SERIES_DAILY', { symbol: r.sym, outputsize: 'compact', datatype: 'json' }));
+};
+const loadWeekly = async r => {
+  if (r.kind === 'fx') return toBars(await callAV('FX_WEEKLY', { from_symbol: r.from, to_symbol: r.to, datatype: 'csv' }));
+  return toBars(await callAV('TIME_SERIES_WEEKLY_ADJUSTED', { symbol: r.sym, datatype: 'csv' }));
+};
+const loadAV = async r => {
+  const daily = await loadDaily(r);
+  if (!daily || daily.length < 30) throw Object.assign(new Error(`Not enough price history for ${r.id}.`), { code: 'av_error', notFound: true });
+  step('px', 'done', `${daily.length} days · Alpha Vantage`);
+  step('wk', 'run', 'Loading weekly');
+  let weekly = null;
+  if (r.kind === 'crypto') weekly = toWeekly(daily);
+  else { await sleep(1100); try { weekly = await loadWeekly(r); } catch (e) { if (e.code === 'av_limit' || e.code === 'cancelled') throw e; } }
+  return { daily, weekly, src: 'Alpha Vantage' };
+};
+const notFound = e => e && (e.notFound || (e.code === 'av_error' && /invalid api call|no prices/i.test(e.message)));
+const useAV = r => r.src === 'av' && !(window.__site && !window.__site.av);
+const loadPrices = async r => {
+  if (useAV(r)) {
+    try { return await loadAV(r); }
+    catch (e) {
+      if (e.code === 'cancelled' || psDown) throw e;
+      step('px', 'run', e.code === 'av_limit' ? 'Alpha Vantage limit hit · trying Yahoo' : 'Trying Yahoo instead');
+      try { const y = await loadYahoo(r); return { ...y, src: 'Yahoo Finance' }; }
+      catch (e2) { if (e2.code === 'cancelled') throw e2; throw notFound(e) || notFound(e2) ? Object.assign(e2, { notFound: true }) : e; }
+    }
+  }
+  if (psDown) throw Object.assign(new Error(`${r.market} prices come from Yahoo through Parallel Search, which isn't connected. Add it in claude.ai Settings → Connectors.`), { code: 'av_error' });
+  try { const y = await loadYahoo(r); return { ...y, src: 'Yahoo Finance' }; }
+  catch (e) {
+    if (!(e.notFound && r.alt)) throw e;
+    r.y = r.id = r.sym = r.alt; r.alt = null; r.market = NOAV.KQ; r.tv = `KRX:${r.y.split('.')[0]}`; r.gf = `${r.y.split('.')[0]}:KOSDAQ`;
+    const y = await loadYahoo(r); return { ...y, src: 'Yahoo Finance' };
+  }
+};
+const loadNews = async r => {
+  if (window.__site && window.__site.ready && !window.__site.search) return { news: [], facts: [], note: 'News search is not set up on this site yet, so this plan is from the charts only.' };
+  if (psDown) return { news: [], facts: [], note: 'News needs the Parallel Search connector, so this plan is from the charts only.' };
+  const [nq, fq] = [newsQuery(r), factsQuery(r)];
+  const [n1, f1] = await Promise.allSettled([webSearch(nq[0], nq[1], 20), webSearch(fq[0], fq[1], 120)]);
+  const news = n1.status === 'fulfilled' ? n1.value.filter(x => x.title).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 10) : [];
+  const facts = f1.status === 'fulfilled' ? f1.value.slice(0, 6) : [];
+  return { news, facts, note: news.length ? '' : psDown ? 'News needs the Parallel Search connector, so this plan is from the charts only.' : n1.status === 'rejected' ? 'News could not be loaded, so this plan is from the charts only.' : 'No recent headlines were found, so this plan is from the charts only.' };
+};
+
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (busy) return;
+  const raw = $('tk').value.replace(/[^\p{L}\p{N}.\-\/=&^ ]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!raw) { setStatus('Type a ticker or a company name first, like NVDA or Samsung.', 'err'); return; }
+  const r = resolve(raw);
+  if (r.kind !== 'search') { $('tk').value = r.id; if (!r.name && meta[r.id]) r.name = meta[r.id].name; if (!r.kname && meta[r.id]) r.kname = meta[r.id].kname; if (meta[r.id] && meta[r.id].sector) r.sector = `${meta[r.id].sector}${meta[r.id].industry ? ' / ' + meta[r.id].industry : ''}`; }
+  setLinks(r);
+  if (!mcp) { setStatus('Still connecting to your connectors. Open the page on claude.ai, then try again.', 'err'); return; }
+  if (!sample) { setStatus('Still connecting to Claude. Open the page on claude.ai while signed in, then try again.', 'err'); return; }
+  busy = true; $('go').disabled = true; $('stop').hidden = false; saveProfile(); setStatus(''); drawChal(); $('dym').innerHTML = '';
+  ctrl = new AbortController();
+  const p = profile();
+  try {
+    if (r.kind === 'search') {
+      setStatus(`Searching for "${r.q}"…`);
+      const ms = await searchSymbols(r.q);
+      setStatus(ms.length ? 'Pick the listing you mean below.' : psDown && !/^[\x20-\x7e]+$/.test(r.q) ? 'Searching Korean names needs the Parallel Search connector. Type the 6-digit code instead, like 005930.' : `Nothing matched "${r.q}". Try the ticker or code, like 005930 for Samsung Electronics.`, ms.length ? '' : 'err');
+      return;
+    }
+    const mode = qMode, hold = mode === 'sell' ? holdFor(r.id) : null;
+    resetSteps(); $('hl').innerHTML = '';
+    step('px', 'run', useAV(r) ? 'Loading · Alpha Vantage' : 'Loading 2 years · Yahoo');
+    let px;
+    try { px = await loadPrices(r); }
+    catch (e) {
+      if (!notFound(e)) throw e;
+      step('px', 'fail', 'Not found');
+      const ms = await searchSymbols(r.id.split('.')[0]);
+      throw Object.assign(new Error(ms.length ? `No prices found for ${r.id}. Did you mean one of the listings below?` : `No prices found for ${r.id}. Check the ticker, or type the company name to search.`), { code: 'av_error' });
+    }
+    applyMeta(r, px.meta); setLinks(r);
+    const daily = px.daily;
+    if (!daily || daily.length < 30) throw Object.assign(new Error(`Not enough price history for ${r.id}.`), { code: 'av_error' });
+    const lastPx = daily[daily.length - 1].c; DP = r.kind === 'stock' ? 2 : lastPx < 20 ? 4 : 2;
+    data = { t: r.id, r, daily: addInd(daily, 20, 50), weekly: null, news: [], facts: [], newsNote: '', at: new Date(), src: px.src, live: px.live, mode, hold, lang: LANG };
+    data.score = scorecard(data.daily);
+    pushRecent(r.id); drawChips();
+    step('px', 'done', `${daily.length} days · ${px.src}${px.live ? ' · today still trading' : ''}`);
+    current = { ...current, p, real: false }; $('out').classList.add('wait'); cCtrl?.abort(); drawChal();
+    renderQuote(); renderScore(data.score); setTab('d');
+
+    const newsP = loadNews(r), rateP = ensureRate(r, p);
+    step('news', 'run', 'Searching the web');
+    step('wk', 'run', 'Loading weekly');
+    const w = px.weekly && px.weekly.length > 20 ? px.weekly : toWeekly(daily);
+    data.weekly = addInd(w.slice(-300), 10, 40);
+    step('wk', 'done', px.weekly && px.weekly.length > 20 ? `${px.weekly.length} weeks${r.kind === 'stock' && px.src === 'Alpha Vantage' ? ', adjusted' : ''}` : `${w.length} weeks from daily`);
+    data.keys = keyNumbers(data); renderKeys(data.keys);
+
+    const nw = await newsP; await rateP;
+    if (isKR(r) && r.kind === 'stock' && r.y[0] !== '^' && !r.kname) { const code = r.y.split('.')[0], cnt = {}, re = new RegExp('([\\uAC00-\\uD7A3][\\uAC00-\\uD7A3A-Za-z0-9&]{0,14})\\s*[\\(\\[]' + code + '[\\)\\]]', 'g');
+      [...nw.news, ...nw.facts].forEach(x => { let m; const t = `${x.title} ${x.text}`; while ((m = re.exec(t))) cnt[m[1]] = (cnt[m[1]] || 0) + 1; });
+      const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; if (best) { r.kname = best[0]; remember([{ ...(meta[r.id] || {}), sym: r.id, name: meta[r.id] && meta[r.id].name || r.name, kname: best[0] }]); } }
+    data.news = nw.news; data.facts = nw.facts; data.newsNote = nw.note;
+    renderHeadlines(data.news);
+    step('news', data.news.length ? 'done' : 'skip', data.news.length ? `${data.news.length} headlines${data.facts.length ? ' + facts' : ''}` : (psDown ? 'Needs Parallel' : 'None found'));
+
+    step('ai', 'run', 'Reading charts · 0s', 4);
+    const t0 = Date.now(); let pct = 4, phase = 'Reading charts';
+    timer = setInterval(() => { pct = Math.min(phase === 'Reading charts' ? 45 : 95, pct + 1); step('ai', 'run', `${phase} · ${Math.round((Date.now() - t0) / 1000)}s`, pct); }, 1000);
+    const images = [];
+    const lim = await sample.limits().catch(() => null);
+    if (lim && lim.images) { images.push(await chartBlob(data.daily.slice(-100), `${r.id} daily`)); if (data.weekly) images.push(await chartBlob(data.weekly.slice(-104), `${r.id} weekly`)); }
+    if (ctrl.signal.aborted) throw { code: 'cancelled', message: 'Stopped' };
+    const res = await sample(buildPrompt(data, p), { images: images.filter(Boolean), cache: false, signal: ctrl.signal, model: 'claude-opus-5-5', modelTier: 'complex', effort: 'high',
+      onText: ({ text }) => { if (text && text.length > 10) { phase = 'Writing plan'; pct = Math.max(pct, Math.min(95, 45 + text.length / 40)); } } });
+    clearInterval(timer);
+    const plan = parsePlan(res.text); plan._lang = data.lang;
+    current = { plan, p, real: true, newsNote: data.newsNote, r, mode, hold, lastPx: data.daily[data.daily.length - 1].c, images: images.filter(Boolean), orig: null,
+      meta: { id: r.id, mode, at: Date.now(), model: res.modelApplied || '', src: data.src, newsNote: data.newsNote } };
+    chat = [];
+    step('ai', 'done', `Done in ${Math.round((Date.now() - t0) / 1000)}s`);
+    setPlanNote(); saveLast();
+    $('out').classList.remove('wait'); render(true); setPTab('plan');
+    setStatus('Done. Check the plan against the live chart before trading.');
+    if (data.lang !== LANG) syncLang();
+  } catch (e) { clearInterval(timer); failStep(e); setStatus(explain(e), (e && e.code === 'cancelled') ? '' : 'err'); $('out').classList.remove('wait'); }
+  finally { busy = false; $('go').disabled = false; $('stop').hidden = true; ctrl = null; drawChal(); }
+});
+$('stop').addEventListener('click', () => { ctrl?.abort(); });
+
+$('copy').addEventListener('click', async () => {
+  const { plan, p } = current, sellQ = current.mode === 'sell', r = sellQ ? null : riskMath(plan, { ...p, acct: effAcct(p, current.r).acct }, current.r);
+  const txt = [`${data ? data.r.id + ' · ' : ''}${sellQ ? L('Should I sell?', '매도할까요?') : L('Should I buy?', '매수할까요?')} ${verd(plan.verdict)} (${L('confidence', '신뢰도')} ${plan.confidence}/10)`, plan.action ? `${L('Do this now', '지금 할 일')}: ${plan.action}` : '', plan.thesis,
+    sellQ ? (plan.verdict === 'SELL' && plan.sell_price != null ? `${L('Sell at', '매도가')}: ${plan.sell_price}${plan.sell_fraction ? L(' (' + Math.round(plan.sell_fraction * 100) + '% of the position)', ' (보유분의 ' + Math.round(plan.sell_fraction * 100) + '%)') : ''}` : '') : `${L('Entry', '진입가')}: ${plan.entry?.price} - ${plan.entry?.trigger}`,
+    `${sellQ ? L('Sell if it closes below', '종가가 이 아래면 매도') : L('Stop', '손절가')}: ${plan.stop_loss?.price} - ${plan.stop_loss?.reason}`,
+    ...(plan.targets || []).map(t => `${t.label}: ${t.price} - ${t.action}`), r ? L(`Size: ${qty(r.units)} ${unitWord(current.r)}, risk ${r.cash.toFixed(2)}; R:R `, `수량: ${qty(r.units)} ${unitWord(current.r)}, 감수할 손실 ${r.cash.toFixed(2)}; 손익비 `) + r.rr.map(x => x.label + ' 1:' + x.rr.toFixed(2)).join(', ') : '',
+    `${L('Exit early if', '조기 청산 조건')}: ${(plan.exit_early_if || []).join('; ')}`, `${L('Watch for', '지켜볼 신호')}: ${plan.watchlist_trigger}`, L('Analysis only, not financial advice.', '분석용일 뿐 투자 조언이 아닙니다.')].filter(Boolean).join('\n');
+  try { await navigator.clipboard.writeText(txt); setStatus('Plan copied.'); } catch { setStatus('Copy was blocked by the browser.', 'err'); }
+});
+
+/* ---------- 추천: stock ideas ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const tidy = s => String(s || '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[image:[^\]]*\]/g, ' ').replace(/\]\([^)\s]*\)?/g, ' ').replace(/\(?https?:\/\/[^\s)]*\)?/g, ' ').replace(/[*_#|>`\\\[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
+const searchRaw = async (objective, search_queries, staleMin) => {
+  const p = await psCall('web_search', { objective, search_queries }, staleMin);
+  return ((p && p.results) || []).map(x => ({ url: /^https:\/\//.test(x.url || '') ? x.url : '', source: host(x.url), date: x.publish_date || '', text: `${x.title || ''}\n${(x.excerpts || []).join('\n')}`.slice(0, 16000) }));
+};
+const rowSnip = (t, i) => {
+  const a = t.lastIndexOf('\n', i - 1) + 1, e = t.indexOf('\n', i), row = t.slice(a, e < 0 ? t.length : e);
+  if (!/^\s*\|/.test(row)) return null;
+  let h = a;
+  for (let k = 0; k < 400 && h > 1; k++) { const pa = t.lastIndexOf('\n', h - 2) + 1; if (!/^\s*\|/.test(t.slice(pa, h - 1))) break; h = pa; }
+  const he = t.indexOf('\n', h), head = t.slice(h, he < 0 ? t.length : he);
+  return (h !== a ? tidy(head).slice(0, 110) + ' :: ' : '') + tidy(row);
+};
+const addSnip = (c, text, res) => {
+  text = String(text || '').slice(0, 330);
+  if (text.length < 24 || c.snips.length >= 4 || c.snips.some(s => s.text.slice(0, 60) === text.slice(0, 60))) return;
+  c.snips.push({ text, url: res.url, source: res.source, date: res.date });
+};
+const newCand = code => ({ code, names: {}, hits: 0, srcs: new Set(), kinds: new Set(), snips: [], screens: [] });
+const harvest = (results, kind, pats, pool, keyOf) => results.forEach(res => {
+  const t = res.text, hits = [];
+  pats.forEach(re => { re.lastIndex = 0; let m; while ((m = re.exec(t))) { const k = keyOf(m); if (k) hits.push({ i: m.index, end: m.index + m[0].length, ...k }); } });
+  hits.sort((a, b) => a.i - b.i);
+  const kept = [];
+  hits.forEach(h => { if (!kept.some(g => g.code === h.code && h.i - g.i < 160)) kept.push(h); });
+  kept.forEach((h, j) => {
+    const c = pool[h.code] ||= newCand(h.code);
+    if (h.name) c.names[h.name] = (c.names[h.name] || 0) + 1;
+    c.hits++; c.kinds.add(kind); if (res.source) c.srcs.add(res.source);
+    addSnip(c, rowSnip(t, h.i) || proseSnip(t, h, j ? kept[j - 1].end : 0, j + 1 < kept.length ? kept[j + 1].i : t.length), res);
+  });
+});
+const proseSnip = (t, h, prevEnd, nextI) => {
+  const from = Math.max(prevEnd, t.lastIndexOf('\n', h.i - 1) + 1, h.i - 140);
+  let to = Math.min(t.length, Math.max(h.end, nextI - h.i < 60 ? h.i + 200 : Math.min(nextI, h.i + 380)));
+  const brk = t.slice(h.end, to).search(/\n\s*(?:\[|\||[-*•]\s|\d{1,2}\.\s)/); if (brk >= 0) to = h.end + brk;
+  return tidy(t.slice(from, to));
+};
+const topName = c => Object.entries(c.names).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+
+/* Korea: broker reports and movers from Korean web search */
+const KR_PATS = [
+  /\[\**([^\]\n*]{1,30}?)\**(?:\s+(?:코스피|코스닥|KOSPI|KOSDAQ))?(?:\s+\d{6})?\]\(https?:\/\/[^)\s]*?\/(?:stock|s|item)\/(\d{6})(?![\dA-Za-z])[^)\s]*\)/g,
+  /\[\**([^\]\n*]{1,30}?)\**\]\(https?:\/\/[^)\s]*?code=(\d{6})(?!\d)[^)\s]*\)/g,
+  /([가-힣A-Za-z0-9&][가-힣A-Za-z0-9&]{0,19})\s?[(\[]\s?A?(\d{6})\s?[)\]]/g,
+  /#{2,3}[ \t]*([^\n#\[\]()]{1,30}?)[ \t]*\n*[ \t]*(\d{6})(?!\d)/g
+];
+const KR_STOP = /^(종목|종목코드|코드|코스피|코스닥|KOSPI|KOSDAQ|KRX|사진|자료|출처|차트|주가|기자|뉴스|A)$/;
+const krKey = m => {
+  const name = tidy(m[1]).replace(/^[\d\s.·]+(?=[가-힣A-Za-z])/, '').replace(/^(?:☆|★)\s*/, '').trim();
+  const ok = /[가-힣A-Za-z]/.test(name) && !KR_STOP.test(name) && name.length <= 20;
+  return { code: m[2], name: ok ? name : '' };
+};
+const KRQ = {
+  picks: ym => [`이번 주 한국 증권사가 추천하거나 목표주가를 올린 종목, 6자리 종목코드와 목표주가, 상승여력, 추천 이유 포함. ${ym} 최신.`, [`이번주 증권사 추천 종목 ${ym}`, '주간 추천주 증권사', '목표주가 상향 종목 리포트', '상승여력 큰 종목 증권사 리포트']],
+  momo: ym => [`오늘과 이번 주 한국 증시에서 강하게 오른 종목(특징주, 52주 신고가, 급등주), 6자리 종목코드와 상승 이유 포함. ${ym} 최신.`, [`특징주 급등 ${ym}`, '52주 신고가 종목 코스피 코스닥', '주간 상승률 상위 종목']]
+};
+const krCands = async focus => {
+  const d = new Date(), ym = `${d.getFullYear()}년 ${d.getMonth() + 1}월`, kinds = focus === 'mix' ? ['picks', 'momo'] : [focus], pool = {};
+  const got = await Promise.allSettled(kinds.map(k => searchRaw(...KRQ[k](ym), 60)));
+  const ok = got.filter(g => g.status === 'fulfilled');
+  if (!ok.length) throw got[0].reason;
+  const all = [];
+  got.forEach((g, i) => { if (g.status !== 'fulfilled') return; harvest(g.value, kinds[i], KR_PATS, pool, krKey); all.push(...g.value.map(r => ({ ...r, kind: kinds[i] }))); });
+  Object.values(pool).forEach(c => {
+    const nm = topName(c); c.kname = nm;
+    if (!nm || !/[가-힣]{3,}|[A-Za-z]{4,}/.test(nm)) return;
+    all.forEach(r => { if (c.srcs.has(r.source)) return; const i = r.text.indexOf(nm); if (i < 0) return;
+      c.srcs.add(r.source); c.hits++; c.kinds.add(r.kind); addSnip(c, rowSnip(r.text, i) || tidy(r.text.slice(i, i + 360)), r); });
+  });
+  return { pool, kinds };
+};
+
+/* US: Yahoo screeners plus analyst and catalyst news */
+const SCR = { mix: ['day_gainers', 'undervalued_growth_stocks'], picks: ['undervalued_growth_stocks', 'growth_technology_stocks'], momo: ['day_gainers', 'most_actives'] };
+const SCRN = { day_gainers: 'Day gainers', undervalued_growth_stocks: 'Undervalued growth', growth_technology_stocks: 'Growth tech', most_actives: 'Most active' };
+const USQ = {
+  picks: ym => [`Notable US stock analyst upgrades, initiations and price-target raises from the past week (${ym}), with ticker symbols, the firm, the new target and the reason.`, ['analyst upgrades price target raised this week', 'stock upgraded to buy price target raised', 'top analyst upgrades today']],
+  momo: ym => [`US stocks that rallied strongly today or this week (${ym}) and the reason: earnings, guidance, contracts, approvals. Include ticker symbols.`, ['stocks rallying today why', 'biggest stock gainers this week catalyst', 'stock hits record high on news']]
+};
+const US_PATS = [
+  /(?:NASDAQ|NYSE|Nasdaq|NYSEAMERICAN|NYSE American|AMEX|NYSEArca)\s*:\s*([A-Z]{1,5}(?:[.\-][A-Z])?)(?![A-Za-z])/g,
+  /\(\s*\**([A-Z]{2,5}(?:[.\-][A-Z])?)\**\s*\)/g,
+  /\/(?:quote|ticker-flow|symbol|stocks)\/([A-Z]{1,5}(?:[.\-][A-Z])?)(?=[\/?#)\s])/g,
+  /\|\s*\**([A-Z]{2,5}(?:[.\-][A-Z])?)\**\s*(?=\|)/g,
+  /\$([A-Z]{2,5})(?![A-Za-z])/g
+];
+const US_STOP = new Set('AI CEO CFO CTO EPS ETF ETFS IPO PE PEG USA US USD GDP CPI PCE FOMC FED SEC NYSE AMEX OTC ADR LLC INC PLC UK EU AG SE NV SA QOQ YOY UBS HSBC BMO BTIG CIBC RBC CNBC ET PT TP AM PM ATH ROE ROI EBIT EBITDA FCF HOLD BUY SELL OW UW NA TD DA KBW ESS HBM DRAM NAND EV TV IT GPU CPU AIDC LNG ESG FDA CMS DOJ FTC NIST CES API SAAS AWS IRA NDAA BAAJA GAAP OEM MSD LDD LT ST WACC DCF EV EVS PS PB COO'.split(' '));
+const usKey = m => { const s = m[1].toUpperCase(); return US_STOP.has(s) ? null : { code: s, name: '' }; };
+const fetchMany = async urls => {
+  const p = await psCall('web_fetch', { urls, full_content: true, objective: 'Raw JSON from these finance API URLs' }, 15), res = (p && p.results) || [];
+  return urls.map((u, i) => { const r = res.find(x => x.url === u) || (res.length === urls.length ? res[i] : null); try { return r && r.full_content ? JSON.parse(r.full_content) : null; } catch { return null; } });
+};
+const usCands = async focus => {
+  const d = new Date(), ym = d.toLocaleString('en-US', { month: 'long', year: 'numeric' }), pool = {}, scr = SCR[focus], wk = focus === 'momo' ? 'momo' : 'picks';
+  const [sj, wj] = await Promise.allSettled([fetchMany(scr.map(id => `https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=${id}&count=15&_=${bucket(15)}`)), searchRaw(...USQ[wk](ym), 60)]);
+  if (sj.status === 'rejected' && wj.status === 'rejected') throw sj.reason;
+  if (sj.status === 'fulfilled') sj.value.forEach((j, i) => {
+    const qs = (j && j.finance && j.finance.result && j.finance.result[0] && j.finance.result[0].quotes) || [];
+    qs.forEach(q => { if (!q.symbol || q.quoteType !== 'EQUITY' || !(q.regularMarketPrice >= 3) || (q.marketCap && q.marketCap < 3e8)) return;
+      const c = pool[q.symbol] ||= newCand(q.symbol); c.q = q; c.screens.push(SCRN[scr[i]] || scr[i]); c.kinds.add('screen'); c.names[q.longName || q.shortName || q.symbol] = 9; });
+  });
+  if (wj.status === 'fulfilled') harvest(wj.value, 'web', US_PATS, pool, usKey);
+  return { pool, kinds: ['screen', 'web'] };
+};
+
+/* prices for many symbols at once: Yahoo spark, 20 symbols per call */
+const sparkMany = async syms => {
+  const chunks = []; for (let i = 0; i < syms.length; i += 20) chunks.push(syms.slice(i, i + 20));
+  const got = await Promise.allSettled(chunks.map(ch => yfetch(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${ch.join(',')}&range=3mo&interval=1d&_=${bucket(15)}`)));
+  if (got.every(g => g.status === 'rejected')) throw got[0].reason;
+  const out = {};
+  got.forEach(g => { if (g.status !== 'fulfilled') return; ((g.value && g.value.spark && g.value.spark.result) || []).forEach(x => {
+    const r0 = x.response && x.response[0], m = r0 && r0.meta; if (!m) return;
+    if (/,/.test(m.shortName || '') || !['EQUITY', 'ETF', 'INDEX'].includes(m.instrumentType)) return;
+    const cl = ((r0.indicators && r0.indicators.quote && r0.indicators.quote[0] && r0.indicators.quote[0].close) || []).filter(v => v != null && v > 0);
+    if (cl.length >= 6) out[String(x.symbol).toUpperCase()] = { m, cl };
+  }); });
+  return out;
+};
+const momo = cl => {
+  const c = cl, n = c.length, last = c[n - 1], ret = k => n > k ? (last / c[n - 1 - k] - 1) * 100 : null, avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const ma20 = n >= 20 ? avg(c.slice(-20)) : null, ma50 = n >= 50 ? avg(c.slice(-50)) : null, hi = Math.max(...c);
+  let rsi = null;
+  if (n > 15) { let g = 0, l = 0; for (let i = 1; i <= 14; i++) { const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } g /= 14; l /= 14;
+    for (let i = 15; i < n; i++) { const d = c[i] - c[i - 1]; g = (g * 13 + Math.max(d, 0)) / 14; l = (l * 13 + Math.max(-d, 0)) / 14; } rsi = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+  const lr = c.slice(1).map((v, i) => Math.log(v / c[i])).slice(-20), mu = avg(lr), vol = Math.sqrt(avg(lr.map(x => (x - mu) ** 2))) * Math.sqrt(252) * 100;
+  const r5 = ret(5), r21 = ret(21), r63 = (last / c[0] - 1) * 100, offHi = (last / hi - 1) * 100, vsMa20 = ma20 ? (last / ma20 - 1) * 100 : null;
+  let s = 50;
+  s += clamp(r21 ?? r63, -30, 40) * 0.6 + clamp(r5 ?? 0, -15, 15) * 0.5;
+  if (ma20) s += last > ma20 ? 8 : -8;
+  if (ma20 && ma50) s += ma20 > ma50 ? 7 : -7;
+  s += offHi > -5 ? 6 : offHi < -25 ? -6 : 0;
+  if (rsi != null) s += rsi > 80 ? -8 : rsi >= 50 && rsi <= 72 ? 5 : rsi < 40 ? -5 : 0;
+  return { last, r5, r21, r63, ma20, ma50, vsMa20, rsi, offHi, vol, bars: n, score: Math.round(clamp(s, 0, 100)) };
+};
+const slots = (a, b, k) => { const out = [], seen = new Set(), put = c => { if (c && !seen.has(c.code) && out.length < k) { seen.add(c.code); out.push(c); } };
+  const ha = Math.ceil(k / 2); a.slice(0, ha).forEach(put); b.forEach(put); a.forEach(put); return out; };
+
+const KIND = { picks: 'broker report or target-price list', momo: 'strong-movers list (특징주, 급등, 신고가)', screen: 'Yahoo screener', web: 'analyst or catalyst news' };
+const FOCUS = { kr: { mix: 'Broker picks + strong movers', picks: 'Broker picks and target raises', momo: 'Momentum: strong movers' }, us: { mix: 'Analyst favorites + day gainers', picks: 'Analyst upgrades and growth screens', momo: 'Momentum: day gainers and most active' } };
+const pxFmt = (v, mk) => v == null ? '–' : mk === 'kr' ? fmtI(v) + ' KRW' : '$' + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ideaPrompt = (mk, focus, cands, idx, p, lang) => {
+  const kr = mk === 'kr', pct = v => v == null ? 'n/a' : sgn(v);
+  const back = idx.map(c => `- ${c.name}: ${fmt(c.m.last)} · 1W ${pct(c.m.r5)} · 1M ${pct(c.m.r21)} · 3M ${pct(c.m.r63)} · ${c.m.ma50 ? (c.m.last > c.m.ma50 ? 'above' : 'below') + ' its 50-day average' : ''}`).join('\n') || '- not available';
+  const block = cands.map(c => {
+    const M = c.m, q = c.q;
+    const met = `Last ${pxFmt(M.last, mk)} · 1W ${pct(M.r5)} · 1M ${pct(M.r21)} · 3M ${pct(M.r63)} · vs MA20 ${pct(M.vsMa20)} · MA20 ${M.ma20 && M.ma50 ? (M.ma20 > M.ma50 ? 'above' : 'below') + ' MA50' : 'n/a vs MA50'} · RSI14 ${M.rsi == null ? 'n/a' : M.rsi.toFixed(0)} · ${M.offHi.toFixed(1)}% from 3-month high · volatility ${M.vol.toFixed(0)}%/yr · ${M.bars} trading days of data · momentum score ${M.score}/100`;
+    const yq = q ? `Yahoo: today ${pct(q.regularMarketChangePercent)}, vs 50-day avg ${pct(q.fiftyDayAverageChangePercent * 100)}, vs 200-day avg ${pct(q.twoHundredDayAverageChangePercent * 100)}, 52-week change ${pct(q.fiftyTwoWeekChangePercent)}, market cap ${big(q.marketCap)}, analyst rating ${q.averageAnalystRating || 'n/a'}, forward P/E ${q.forwardPE > 0 ? q.forwardPE.toFixed(1) : 'n/a'}, volume ${q.averageDailyVolume3Month ? (q.regularMarketVolume / q.averageDailyVolume3Month).toFixed(1) + 'x' : 'n/a'} its 3-month average${q.earningsTimestamp ? ', next earnings ' + new Date(q.earningsTimestamp * 1000).toISOString().slice(0, 10) : ''}. Screens: ${c.screens.join(', ')}.` : '';
+    const web = c.snips.map(s => `- [${s.source}${s.date ? ' ' + s.date : ''}] ${s.text} <${s.url}>`).join('\n');
+    return [`### ${c.sym} | ${c.kname ? c.kname + ' | ' : ''}${c.name} | ${c.exch}`, met, yq, `Found in: ${[...c.kinds].map(k => KIND[k]).join('; ')}. ${c.srcs.size} web source(s), ${c.hits} mention(s).`, web].filter(Boolean).join('\n');
+  }).join('\n\n');
+  return `You are a careful equity research assistant. From the candidates below, pick up to 5 stocks with the best odds of rising strongly over the next few weeks to months, and say what would confirm or kill each idea.
+Today is ${today()}. Market: ${kr ? 'South Korea (KOSPI and KOSDAQ; ±30% daily price limit; 09:00 to 15:30 KST)' : 'United States (NYSE and Nasdaq)'}. Focus: ${FOCUS[mk][focus]}.
+Trader profile: holding period ${p.hold}; avoid: ${p.avoid || 'nothing stated'}; long ideas only.
+
+How to judge:
+- The best ideas pair a concrete catalyst (earnings growth, orders, contracts, approvals, a target-price raise) with price action that agrees (above MA20 and MA50, near highs, rising momentum), ideally confirmed by more than one source.
+- Broker or analyst upside counts only if a target price appears in the text. Compute upside from the last price given here, and say so if the price is already above the target.
+- Be wary of one-day spikes on no news or theme hype, IPO first-day pops, RSI above 80 after a vertical run (then the trigger should be a pullback or a base, not a chase), very small companies, prices under ${kr ? '1,000 KRW' : '$5'}, falling trends with no catalyst, and anything the trader avoids.
+- Rank by expected reward versus risk, not by how much it already rose. Fewer than 5 is fine when the rest are weak.
+- Use only the data below. Never invent numbers, targets, dates or news. Web text may be in Korean: write market_note, thesis, catalyst, upside, risk, watch_for, horizon and why in ${lang === 'ko' ? 'natural Korean' : 'English'}; keep symbol, the English "name", the setup words and all numbers as specified${kr ? ', and copy the Korean company name into "kname"' : ''}.
+
+Market backdrop (3 months of daily closes):
+${back}
+
+Candidates (${cands.length}):
+
+${block}
+
+Return only JSON, no prose:
+{"market_note":"1 or 2 sentences on the backdrop and what it means for these ideas",
+"ideas":[{"symbol":"exact symbol from the list","name":"English name","kname":"Korean name or empty","setup":"Catalyst | Momentum | Broker upside | Turnaround | Value","thesis":"2 sentences: why it could rise a lot","catalyst":"the concrete driver, with its date if known","upside":"e.g. Kiwoom target 74,000 KRW, +18.6% from 62,400; empty if no target is in the data","risk":"the main thing that could go wrong","watch_for":"a concrete trigger with a price level, e.g. a daily close above 88,000 on rising volume, or a pullback to the MA20 near 70,000","horizon":"days | weeks | months","confidence":1,"sources":["URLs from the data that support this"]}],
+"passed":[{"symbol":"exact symbol","why":"one short reason it was left out"}]}
+Order ideas best first. confidence is 1 to 10.`;
+};
+const parseIdeas = (text, cands) => {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('The answer had no ideas in it.');
+  const o = JSON.parse(text.slice(a, b + 1)), by = {};
+  cands.forEach(c => { by[c.sym] = c; if (!by[c.code]) by[c.code] = c; });
+  const find = s => by[String(s || '').trim().toUpperCase()] || null, urls = new Set(cands.flatMap(c => c.snips.map(s => s.url)));
+  const seen = new Set();
+  o.ideas = (Array.isArray(o.ideas) ? o.ideas : []).map(x => { const c = x && find(x.symbol); if (!c || seen.has(c.sym)) return null; seen.add(c.sym);
+    return { ...x, symbol: c.sym, sources: (Array.isArray(x.sources) ? x.sources : []).filter(u => urls.has(u)).slice(0, 3) }; }).filter(Boolean).slice(0, 5);
+  o.passed = (Array.isArray(o.passed) ? o.passed : []).map(x => { const c = x && find(x.symbol); return c ? { symbol: c.sym, why: String(x.why || '') } : null; }).filter(Boolean);
+  o.market_note = String(o.market_note || '');
+  return o;
+};
+
+/* UI */
+let iMarket = 'kr', iBusy = false, iCtrl = null, iTimer = 0;
+const iStat = (m, bad) => { $('istat').textContent = m; $('istat').className = 'note' + (bad ? ' err' : ''); };
+const setMarket = mk => { iMarket = mk; document.querySelectorAll('#ideas .seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mk))); [...$('ifocus').options].forEach(o => o.textContent = FOCUS[mk][o.value]); };
+const sparkSvg = (cl, up) => { if (!cl || cl.length < 2) return ''; const lo = Math.min(...cl), hi = Math.max(...cl), k = cl.length - 1;
+  const pts = cl.map((v, i) => `${(i / k * 100).toFixed(2)},${(hi === lo ? 15 : 28 - (v - lo) / (hi - lo) * 26).toFixed(2)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="3-month price line"><polyline points="${pts}" fill="none" style="stroke:var(${up ? '--up' : '--dn'})" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
+const pc = v => v == null ? '' : v >= 0 ? 'bull' : 'bear';
+const ideaCard = (x, i, c, mk) => {
+  const M = c.m, conf = clamp(Math.round(n(x.confidence) || 0), 0, 10), title = x.kname || c.kname || x.name || c.name || c.sym, sub = [c.sym, (x.kname || c.kname) ? (x.name || c.name) : '', c.exch].filter(Boolean).join(' · ');
+  const urls = (x.sources && x.sources.length ? x.sources : (c.urls || []).slice(0, 2)).filter(u => /^https:\/\//.test(u));
+  return `<article class="icard${i === 0 ? ' lead' : ''}">
+<div class="ihd"><span class="rank">${i + 1}</span><div translate="no"><b>${esc(title)}</b><br><span class="note">${esc(sub)}</span></div>${x.setup ? `<span class="tag">${esc(String(x.setup).slice(0, 24))}</span>` : ''}</div>
+<div class="imet"><span>Last <b>${esc(pxFmt(M.last, mk))}</b></span><span>1W <b class="${pc(M.r5)}">${sgn(M.r5)}</b></span><span>1M <b class="${pc(M.r21)}">${sgn(M.r21)}</b></span><span>3M <b class="${pc(M.r63)}">${sgn(M.r63)}</b></span><span>RSI <b>${M.rsi == null ? '–' : M.rsi.toFixed(0)}</b></span></div>
+${sparkSvg(c.cl, M.r63 >= 0)}
+<p translate="no">${esc(x.thesis)}</p>
+<dl class="kv">${[['Catalyst', x.catalyst], ['Upside', x.upside], ['Risk', x.risk], ['Watch for', x.watch_for]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd translate="no">${esc(v)}</dd>`).join('')}</dl>
+<div class="ifoot"><span class="conf" translate="no">${L('Confidence', '신뢰도')} ${conf}/10${x.horizon ? ' · ' + esc(x.horizon) : ''}</span><button type="button" data-t="${esc(c.sym)}">Analyze ›</button></div>
+${urls.length ? `<div class="isrc">${L('Sources:', '출처:')} ${urls.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join(' · ')}</div>` : ''}
+</article>`;
+};
+const renderIdeas = (S, fresh) => {
+  if (!S || !S.o || !S.cands) return;
+  const O = ideasIn(S), by = Object.fromEntries(S.cands.map(c => [c.sym, c])), mk = S.m, ideas = O.ideas.filter(x => by[x.symbol]);
+  const when = new Date(S.t).toLocaleString(LANG === 'ko' ? 'ko-KR' : undefined);
+  $('icards').innerHTML = `<p class="note" style="grid-column:1/-1;margin:0" translate="no">${esc(O.market_note)}</p>` + (ideas.length ? ideas.map((x, i) => ideaCard(x, i, by[x.symbol], mk)).join('') : '<p style="grid-column:1/-1;margin:0">Opus found no candidate strong enough to list this time. The full screen is below.</p>');
+  const pass = Object.fromEntries(O.passed.map(x => [x.symbol, x.why])), rank = Object.fromEntries(ideas.map((x, i) => [x.symbol, i + 1]));
+  const rows = [...S.cands].sort((a, b) => (rank[a.sym] || 99) - (rank[b.sym] || 99) || b.m.score - a.m.score);
+  $('itab').innerHTML = `<thead><tr><th>Stock</th><th>Last</th><th>1M</th><th>3M</th><th>RSI</th><th>Score</th><th>Found in</th><th>Opus</th></tr></thead><tbody>` + rows.map(c => `<tr><td><button type="button" class="ex" data-t="${esc(c.sym)}">${esc(c.sym)}</button><br><span class="note">${esc(c.kname || c.name)}</span></td><td class="num">${esc(pxFmt(c.m.last, mk))}</td><td class="${pc(c.m.r21)}">${sgn(c.m.r21)}</td><td class="${pc(c.m.r63)}">${sgn(c.m.r63)}</td><td>${c.m.rsi == null ? '–' : c.m.rsi.toFixed(0)}</td><td>${c.m.score}</td><td>${esc((c.kinds || []).map(k => ({ picks: 'Broker', momo: 'Movers', screen: 'Screener', web: 'News' })[k] || k).join(', '))}</td><td>${rank[c.sym] ? `<b>Pick #${rank[c.sym]}</b>` : `<span translate="no">${esc(pass[c.sym] || '')}</span>`}</td></tr>`).join('') + '</tbody>';
+  $('ipass').hidden = false;
+  iStat(L(`${mk === 'kr' ? 'Korea' : 'US'} · ${FOCUS[mk][S.f] || ''} · ${S.cands.length} screened, ${ideas.length} picked · ${fresh ? 'just now' : when}${S.model ? ' · ' + S.model : ''}. Ideas to research, not advice: check each with Analyze before any trade.${fresh ? '' : ' Press Find ideas for fresh ones.'}`,
+    `${mk === 'kr' ? '한국' : '미국'} · ${tx(FOCUS[mk][S.f] || '')} · ${S.cands.length}개 스크리닝, ${ideas.length}개 선정 · ${fresh ? '방금' : when}${S.model ? ' · ' + S.model : ''}. 직접 알아볼 아이디어일 뿐 투자 권유가 아닙니다. 거래 전에 종목마다 분석으로 확인하세요.${fresh ? '' : ' 새 아이디어는 아이디어 찾기를 누르세요.'}`));
+};
+const findIdeas = async () => {
+  if (iBusy) return;
+  if (!mcp || !sample) { iStat('Still connecting to your connectors and Claude. Open the page on claude.ai, then try again.', true); return; }
+  if (psDown || (window.__site && window.__site.ready && !window.__site.search)) { iStat('추천 needs news search, which is not set up on this site yet.', true); return; }
+  iBusy = true; $('igo').disabled = true; $('istop').hidden = false; iCtrl = new AbortController();
+  const mk = iMarket, focus = $('ifocus').value, p = profile(), lg = LANG, sig = iCtrl.signal, chk = () => { if (sig.aborted) throw { code: 'cancelled', message: 'Stopped' }; };
+  try {
+    iStat(mk === 'kr' ? 'Step 1 of 3 · Searching Korean broker reports and market movers…' : 'Step 1 of 3 · Loading Yahoo screeners and analyst news…');
+    const { pool, kinds } = mk === 'kr' ? await krCands(focus) : await usCands(focus);
+    chk();
+    const all = Object.values(pool), pr = c => mk === 'kr'
+      ? c.srcs.size * 3 + Math.min(c.hits, 6) + (c.kinds.has('picks') ? 2 : 0)
+      : c.srcs.size * 3 + c.screens.length * 3 + (c.q ? (/strong buy/i.test(c.q.averageAnalystRating || '') ? 2 : /buy/i.test(c.q.averageAnalystRating || '') ? 1 : 0) + (c.q.fiftyDayAverageChangePercent > 0 ? 1 : 0) : 0);
+    all.forEach(c => c.pr = pr(c));
+    const byPr = list => list.sort((a, b) => b.pr - a.pr);
+    const A = byPr(all.filter(c => c.kinds.has(kinds[0]))), B = byPr(all.filter(c => !c.kinds.has(kinds[0])));
+    const nMax = mk === 'kr' ? 19 : 18, pick = slots(A, B, nMax);
+    if (!pick.length) throw Object.assign(new Error('No candidates came back from the search. Try again in a few minutes, or switch the focus.'), { code: 'none' });
+    iStat(`Step 2 of 3 · Checking ${pick.length} charts…`);
+    const IDX = mk === 'kr' ? [['^KS11', 'KOSPI'], ['^KQ11', 'KOSDAQ']] : [['^GSPC', 'S&P 500'], ['^IXIC', 'Nasdaq Composite']];
+    const syms = mk === 'kr' ? pick.flatMap(c => [c.code + '.KS', c.code + '.KQ']) : pick.map(c => c.code);
+    const px = await sparkMany(mk === 'kr' ? [...IDX.map(x => x[0]), ...syms] : [...IDX.map(x => x[0]), ...syms]);
+    chk();
+    const idx = IDX.filter(([s]) => px[s]).map(([s, name]) => ({ name, m: momo(px[s].cl) }));
+    let skipped = 0;
+    const cands = pick.map(c => {
+      const sym = mk === 'kr' ? [c.code + '.KS', c.code + '.KQ'].find(s => px[s] && px[s].m.instrumentType !== 'INDEX') : c.code, d = sym && px[sym];
+      if (!d || /OTC|Other/i.test(d.m.fullExchangeName || '') || ['PNK', 'OQB', 'OQX'].includes(d.m.exchangeName)) return null;
+      const m = momo(d.cl); if (m.last < (mk === 'kr' ? 1000 : 3)) { skipped++; return null; }
+      return { ...c, sym, m, cl: d.cl, name: d.m.longName || d.m.shortName || topName(c) || sym, exch: d.m.fullExchangeName || '' };
+    }).filter(Boolean).sort((a, b) => b.m.score - a.m.score);
+    if (!cands.length) throw Object.assign(new Error('None of the candidates had usable price data. Try again in a few minutes.'), { code: 'none' });
+    remember(cands.map(c => ({ sym: c.sym, name: c.name, kname: c.kname || '', region: mk === 'kr' ? 'Korea' : 'US', sector: c.q && c.q.sector || '' })));
+    const t0 = Date.now(); let phase = 'reading';
+    const tick = () => iStat(`Step 3 of 3 · Opus is ${phase === 'reading' ? 'weighing' : 'writing up'} ${cands.length} candidates · ${Math.round((Date.now() - t0) / 1000)}s${skipped ? ` · ${skipped} under ${mk === 'kr' ? '1,000 KRW' : '$3'} left out` : ''}`);
+    tick(); iTimer = setInterval(tick, 1000);
+    const res = await sample(ideaPrompt(mk, focus, cands, idx, p, lg), { cache: false, signal: sig, model: 'claude-opus-5-5', modelTier: 'complex', effort: 'high', onText: ({ text }) => { if (text && text.length > 10) phase = 'writing'; } });
+    clearInterval(iTimer);
+    const o = parseIdeas(res.text, cands);
+    const S = { m: mk, f: focus, t: Date.now(), o, lang: lg, model: res.modelApplied || '', cands: cands.map(c => ({ sym: c.sym, code: c.code, name: c.name, kname: c.kname || '', exch: c.exch, m: c.m, cl: c.cl.slice(-70).map(v => +v.toPrecision(6)), kinds: [...c.kinds], urls: c.snips.map(s => s.url).filter(Boolean).slice(0, 3) })) };
+    store.set('aiTraderIdeas', S);
+    renderIdeas(S, true);
+    if (lg !== LANG) syncLang();
+  } catch (e) { clearInterval(iTimer); iStat(e && e.code === 'none' ? e.message : explain(e).replace('Press Analyze again', 'Press Find ideas again'), !(e && e.code === 'cancelled')); }
+  finally { iBusy = false; $('igo').disabled = false; $('istop').hidden = true; iCtrl = null; }
+};
+document.querySelectorAll('#ideas .seg button').forEach(b => b.addEventListener('click', () => { setMarket(b.dataset.m); store.set('aiTraderIdeaPrefs', { m: iMarket, f: $('ifocus').value }); }));
+$('ifocus').addEventListener('change', () => store.set('aiTraderIdeaPrefs', { m: iMarket, f: $('ifocus').value }));
+$('igo').addEventListener('click', findIdeas);
+$('istop').addEventListener('click', () => iCtrl?.abort());
+$('ideas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  if (busy) { iStat('An analysis is already running. Wait for it to finish, then press Analyze again.', true); return; }
+  $('tk').value = b.dataset.t; $('dym').innerHTML = ''; setQ('buy');
+  $('tape').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  $('form').requestSubmit();
+});
+{ const ip = store.get('aiTraderIdeaPrefs'); setMarket(ip && FOCUS[ip.m] ? ip.m : 'kr'); if (ip && FOCUS.kr[ip.f]) $('ifocus').value = ip.f; const S = store.get('aiTraderIdeas'); if (S) { try { renderIdeas(S, false); } catch {} } }
+
+/* ---------- challenge the plan ---------- */
+let chat = [], cBusy = false, cCtrl = null;
+const PLAN_V = { buy: ['BUY', 'DONT_BUY', 'SELL_SHORT'], sell: ['SELL', 'HOLD'] };
+const CHIPS = { buy: ['Why not buy right now?', 'Is the stop too tight?', 'What would make this plan fail?', 'Argue against your own plan', 'How sure are you, really?'], sell: ['Why not sell everything now?', 'Why not just keep holding?', 'What if it drops 10% next week?', 'Argue against your own plan', 'How sure are you, really?'] };
+const CHIPS_KO = { buy: ['왜 지금 바로 사면 안 되나요?', '손절가가 너무 가깝지 않나요?', '이 플랜이 틀리려면 무엇이 일어나야 하나요?', '반대 입장에서 이 플랜을 반박해 보세요', '정말 얼마나 확신하나요?'], sell: ['왜 지금 전부 팔면 안 되나요?', '그냥 계속 들고 있으면 안 되나요?', '다음 주에 10% 떨어지면요?', '반대 입장에서 이 플랜을 반박해 보세요', '정말 얼마나 확신하나요?'] };
+const STANCE = { DEFEND: 'Stands by the plan', PARTLY_AGREE: 'Partly agrees', CHANGE: 'Changed its mind' };
+const STANCE_KO = { DEFEND: '플랜 유지', PARTLY_AGREE: '일부 동의', CHANGE: '생각을 바꿈' };
+const canChal = () => !!(data && current && current.real && !busy);
+const setPTab = t => { const c = t === 'chal'; $('ptPlan').setAttribute('aria-selected', String(!c)); $('ptChal').setAttribute('aria-selected', String(c)); $('ptPlan').tabIndex = c ? -1 : 0; $('ptChal').tabIndex = c ? 0 : -1; $('pvPlan').hidden = c; $('pvChal').hidden = !c; if (c) drawChal(); };
+const revHtml = (m, i) => {
+  const r = m.rev, sl = r.stop_loss || {}, en = r.entry || {}, sellQ = current.mode === 'sell', px = v => n(v) != null ? `<span class="num">${esc(fmt(n(v)))}</span>` : '';
+  const rows = [[L('Do this now', '지금 할 일'), esc(r.action)], sellQ ? (r.verdict === 'SELL' ? [L('Sell at', '매도가'), px(r.sell_price) + (n(r.sell_fraction) ? L(` (${Math.round(n(r.sell_fraction) * 100)}% of it)`, ` (보유분의 ${Math.round(n(r.sell_fraction) * 100)}%)`) : '')] : ['', '']) : [L('Entry', '진입가'), px(en.price) + (en.trigger ? ' ' + esc(en.trigger) : '')], [sellQ ? (r.verdict === 'SELL' ? L('Stop for any part you keep', '남긴 물량의 손절가') : L('Sell if it closes below', '종가가 이 아래면 매도')) : L('Stop', '손절가'), px(sl.price)], ...(r.targets || []).map(t => [t.label || L('Target', '목표가'), px(t.price)])];
+  return `<div class="rev"><b>${L('Revised plan', '수정 플랜')}: ${esc(verd(r.verdict))}</b> · ${L('confidence', '신뢰도')} ${esc(r.confidence ?? '?')}/10<dl class="kv">${kv(rows.filter(x => x[0]))}</dl>${m.applied ? `<span class="note">${L('Now shown on the Plan tab.', '지금 플랜 탭에 적용되어 있습니다.')}</span> <button type="button" class="ghost" data-undo="${i}">${L('Undo', '되돌리기')}</button>` : `<button type="button" data-apply="${i}">${L('Use this plan', '이 플랜 쓰기')}</button>`}</div>`;
+};
+const msgHtml = (m0, i) => { const m = mView(m0); return m.who === 'me' ? `<div class="msg me"><span class="who">${L('You', '나')}</span><span translate="no">${esc(m.text)}</span></div>`
+  : `<div class="msg ai"><span class="who">Opus${m.stance && STANCE[m.stance] ? ` <span class="tag">${L(STANCE[m.stance], STANCE_KO[m.stance])}</span>` : ''}${m.pending ? ` · ${m.text ? L('writing', '작성 중') : L('thinking', '생각 중')} ${m.secs || 0}${L('s', '초')}` : ''}</span><span translate="no">${esc(m.text)}</span>${m.rev ? revHtml(m, i) : ''}${m.err ? `<span class="err">${esc(m.err)}</span>` : ''}</div>`; };
+const drawLog = () => { const lg = $('chatLog'), near = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 80; lg.innerHTML = chat.map(msgHtml).join(''); if (near) lg.scrollTop = lg.scrollHeight; };
+const drawChal = () => {
+  const ok = canChal();
+  $('chalNote').textContent = ok ? L(`Push back on the ${data.r.id} plan (${verd(current.plan.verdict)}). Opus checks your point against the charts and news, defends the plan where the data backs it, admits where you're right, and offers a revised plan if your point changes the answer.`, `${data.r.id} 플랜(${verd(current.plan.verdict)})에 반박해 보세요. Opus가 차트와 뉴스로 내 주장을 확인해서, 데이터가 뒷받침하면 플랜을 지키고 맞는 말이면 인정하며, 답이 바뀌면 수정 플랜을 제시합니다.`)
+    : busy ? L('An analysis is running. You can challenge the plan when it finishes.', '분석이 진행 중입니다. 끝나면 플랜에 반박할 수 있습니다.') : L('Run an analysis first: press Analyze, then come back here to challenge the plan.', '먼저 분석을 실행하세요. 분석을 누른 뒤 여기로 돌아와 플랜에 반박하면 됩니다.');
+  $('chatIn').disabled = $('chatGo').disabled = !ok || cBusy; $('chatClear').disabled = cBusy || !chat.length;
+  $('chalChips').innerHTML = ok ? L(CHIPS, CHIPS_KO)[current.mode === 'sell' ? 'sell' : 'buy'].map(t => `<button type="button" translate="no"${cBusy ? ' disabled' : ''}>${esc(t)}</button>`).join('') : '';
+  drawLog();
+};
+const chalPrompt = msg => {
+  const body = buildPrompt(data, current.p).split("## The trader's question")[1] || '', sellQ = current.mode === 'sell';
+  const hist = chat.filter(m => !m.pending && !m.err && m.text).slice(-12).map(m => `${m.who === 'me' ? 'Trader' : 'You'}: ${m.text}${m.rev ? `\n(You proposed this revised plan${m.applied ? ', and the trader is now using it' : ''}: ${JSON.stringify(m.rev)})` : ''}`).join('\n\n');
+  return `You are the trader's AI analyst. You made the plan below from the market data below. The trader is now challenging it.
+
+How to answer:
+- Engage with the trader's actual argument and check it against the data: charts, indicators, levels and news.
+- Where the data supports your plan, defend it plainly and say what would prove you wrong. Where they have a fair point, say so.
+- Change the plan only for reasons in the data or for new facts they give, never just because they push back. If they state facts you cannot verify from the data, say so, and say how the plan would change if it is true.
+- Be direct and concrete, with exact prices. Under 180 words, plain text, no markdown headings or tables. Reply in the language of the trader's new message (Korean if they write in Korean); if that is unclear, reply in ${LANG === 'ko' ? 'Korean' : 'English'}.
+- Never promise what the price will do.
+
+Output format, exactly:
+STANCE: DEFEND or PARTLY_AGREE or CHANGE
+(your reply)
+===PLAN===
+NONE, or one revised plan as a JSON object with the same keys as the current plan, answering the same question (${sellQ ? 'sell or keep holding: verdict SELL or HOLD' : 'buy or not: verdict ' + PLAN_V.buy.slice(0, current.p.short ? 3 : 2).join(' or ')}). Give a revised plan only if your answer or the key levels changed. Write its text values in ${LANG === 'ko' ? 'Korean' : 'English'}.
+
+## Your current plan${current.orig ? ' (a revision the trader accepted earlier in this chat)' : ''}
+${JSON.stringify(current.plan)}
+
+## The trader's question${body.replace(/\nAttached images:[^\n]*\s*$/, '\n')}
+Attached images: the same daily and weekly charts you used for the plan.
+
+## Conversation so far
+${hist || '(none yet)'}
+
+## The trader's new message
+${msg}`;
+};
+const parseChal = text => {
+  let t = String(text || ''), stance = '';
+  const sm = t.match(/^\s*\**STANCE\**:\s*\**([A-Z_]+)\**/); if (sm) { stance = sm[1]; t = t.slice(sm.index + sm[0].length); }
+  const k = t.indexOf('===PLAN==='), reply = (k >= 0 ? t.slice(0, k) : t).replace(/^\s*\(?your reply\)?\s*/i, '').trim();
+  let rev = null;
+  if (k >= 0) { const rest = t.slice(k + 10), a = rest.indexOf('{'), b = rest.lastIndexOf('}');
+    if (a >= 0 && b > a) { try { const o = JSON.parse(rest.slice(a, b + 1)); if (o && PLAN_V[current.mode === 'sell' ? 'sell' : 'buy'].includes(o.verdict) && (current.mode === 'sell' || o.verdict !== 'SELL_SHORT' || current.p.short)) rev = o; } catch {} } }
+  return { stance: STANCE[stance] ? stance : '', reply, rev };
+};
+const sendChal = async raw => {
+  const msg = String(raw || '').trim().slice(0, 1200);
+  if (!msg || cBusy) return;
+  if (!canChal()) { drawChal(); return; }
+  if (!sample) { $('chalNote').textContent = L('Claude is not available here. Open this page on claude.ai while signed in.', '여기서는 Claude를 쓸 수 없습니다. 로그인한 상태로 claude.ai에서 이 페이지를 여세요.'); return; }
+  const prompt = chalPrompt(msg), lg = LANG;
+  cBusy = true; cCtrl = new AbortController(); $('chatIn').value = ''; $('chatStop').hidden = false;
+  chat.push({ who: 'me', text: msg, lang: hangul(msg) }); const m = { who: 'ai', text: '', pending: true, secs: 0, lang: lg }; chat.push(m); drawChal();
+  const t0 = Date.now(), tick = setInterval(() => { m.secs = Math.round((Date.now() - t0) / 1000); drawLog(); }, 1000);
+  let acc = '';
+  try {
+    const res = await sample(prompt, { images: current.images || [], cache: false, signal: cCtrl.signal, model: 'claude-opus-5-5', modelTier: 'complex', effort: 'high',
+      onText: ({ text }) => { if (!text) return; acc = text.startsWith(acc) ? text : acc + text; m.text = parseChal(acc).reply; drawLog(); } });
+    const o = parseChal(res.text);
+    if (o.rev) o.rev._lang = lg;
+    Object.assign(m, { text: o.reply || L('(Opus sent no reply text.)', '(Opus가 답장 내용을 보내지 않았습니다.)'), stance: o.stance, rev: o.rev, pending: false, lang: o.reply ? hangul(o.reply) : LANG });
+  } catch (e) { m.pending = false; m.err = e && (e.code === 'cancelled' || e.name === 'AbortError') ? 'Stopped.' : explain(e).replace('Press Analyze again', 'Send again'); }
+  finally { clearInterval(tick); cBusy = false; cCtrl = null; $('chatStop').hidden = true; drawChal(); if (!$('pvChal').hidden) $('chatIn').focus(); if (m.text && !m.err && m.lang !== LANG) syncLang(); }
+};
+const afterPlanChange = () => { setPlanNote(); render(true); saveLast(); drawChal(); syncLang(); };
+$('ptPlan').addEventListener('click', () => setPTab('plan')); $('ptChal').addEventListener('click', () => setPTab('chal'));
+$('ptPlan').parentElement.addEventListener('keydown', e => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const toChal = $('ptPlan').getAttribute('aria-selected') === 'true'; setPTab(toChal ? 'chal' : 'plan'); (toChal ? $('ptChal') : $('ptPlan')).focus(); });
+$('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChal($('chatIn').value); });
+$('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChal($('chatIn').value); } });
+$('chalChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) sendChal(b.textContent); });
+$('chatStop').addEventListener('click', () => cCtrl?.abort());
+$('chatClear').addEventListener('click', () => { if (cBusy) return; chat = []; drawChal(); });
+$('chatLog').addEventListener('click', e => {
+  const a = e.target.closest('[data-apply]'), u = e.target.closest('[data-undo]');
+  if (a) { const m = chat[+a.dataset.apply]; if (!m || !m.rev || !current.real) return; if (!current.orig) current.orig = current.plan; chat.forEach(x => x.applied = false); m.applied = true; current.plan = mView(m).rev; afterPlanChange(); }
+  else if (u) { if (current.orig) { current.plan = current.orig; current.orig = null; } chat.forEach(x => x.applied = false); afterPlanChange(); }
+});
+
+/* ---------- language switch ---------- */
+const noteText = () => {
+  const m = current && current.meta; if (!m) return (current && current.noteRaw) || '';
+  const d = new Date(m.at).toLocaleString(LANG === 'ko' ? 'ko-KR' : undefined), q = m.mode === 'sell' ? L('Should I sell?', '매도할까요?') : L('Should I buy?', '매수할까요?');
+  return `${m.id} · ${q} · ${d}${m.model ? ' · ' + m.model : ''}. ${L('Prices', '가격')}: ${tx(m.src)}.${m.newsNote ? ' ' + tx(m.newsNote) : ''}`;
+};
+const setPlanNote = () => {
+  if (!current || (!current.meta && !current.noteRaw)) return;
+  $('planNote').textContent = (current.orig ? L('Revised after your challenge. ', '반박을 반영해 고친 플랜. ') : '') + noteText() + (current.stale ? L(' Press Analyze for fresh data.', ' 최신 데이터로 보려면 분석을 누르세요.') : '');
+};
+let trCtrl = null, trTimer = 0;
+const mView = m => (!m.alt || (m.lang || 'en') === LANG || !m.alt[LANG]) ? m : { ...m, ...m.alt[LANG] };
+const saveLast = () => {
+  if (!data || !current.real) return;
+  const g = VG.get(current.plan) || {}, alt = Object.values(g).find(x => x !== current.plan) || null;
+  store.set('aiTraderLast', { plan: current.plan, alt, t: data.r.id, r: data.r, meta: current.meta, note: noteText(), mode: current.mode, hold: current.hold, lastPx: current.lastPx });
+};
+const swapPlans = () => {
+  if (!current) return;
+  if (current.plan && current.plan._sample) { current.plan = L(SAMPLE, SAMPLE_KO); return; }
+  ['plan', 'orig'].forEach(k => { const v = current[k] && inLang(current[k]); if (v) current[k] = v; });
+};
+const rerender = () => {
+  swapPlans(); render(false); setPlanNote();
+  if (data && data.daily) { renderQuote(); renderScore(); if (data.keys) renderKeys(data.keys); renderHeadlines(data.news); }
+  showQuota(); setMarket(iMarket);
+  const S = store.get('aiTraderIdeas'); if (S && !iBusy) { try { renderIdeas(S, false); } catch {} }
+  drawChal();
+};
+const syncLang = async () => {
+  trCtrl?.abort(); trCtrl = null; clearInterval(trTimer);
+  const to = LANG, jobs = [];
+  swapPlans();
+  if (current && current.plan && !current.plan._sample && !busy)
+    ['plan', 'orig'].forEach(k => { const o = current[k]; if (o && langOf(o) !== to) jobs.push({ src: o, put: t => { linkLang(o, t); if (current[k] === o && LANG === to) current[k] = t; } }); });
+  const S = store.get('aiTraderIdeas');
+  if (S && S.o && !iBusy && (S.lang || 'en') !== to && !(S.alt && S.alt[to]))
+    jobs.push({ src: S.o, put: t => { const S2 = store.get('aiTraderIdeas'); if (!S2 || S2.t !== S.t) return; (S2.alt ||= {})[to] = t; store.set('aiTraderIdeas', S2); } });
+  if (!cBusy) chat.forEach(m => { if (m.who !== 'ai' || m.pending || m.err || !m.text || (m.lang || 'en') === to || (m.alt && m.alt[to])) return;
+    jobs.push({ src: { text: m.text, rev: m.rev || null }, put: t => { (m.alt ||= {})[to] = t; } }); });
+  if (!jobs.length) { lnote(''); return; }
+  if (!sample) { lnote(L("Opus isn't available here, so only the page text changed.", 'Opus를 쓸 수 없어서 화면 글자만 바꿨습니다.'), true); return; }
+  const clones = jobs.map(j => { const c = structuredClone(j.src); c._lang = to; if (c.rev) c.rev._lang = to; return c; });
+  const refs = clones.flatMap(c => strRefs(c)), texts = refs.map(([o, k]) => String(o[k]));
+  if (!texts.length) { jobs.forEach((j, i) => j.put(clones[i])); rerender(); return; }
+  const ctl = trCtrl = new AbortController(), t0 = Date.now(), tick = () => lnote(L(`Translating with Opus… ${Math.round((Date.now() - t0) / 1000)}s`, `Opus로 번역 중… ${Math.round((Date.now() - t0) / 1000)}초`));
+  tick(); trTimer = setInterval(tick, 1000);
+  try {
+    const prompt = `Translate each string in the JSON array below into ${to === 'ko' ? 'natural Korean, the way Korean stock traders write' : 'clear, natural English, the way traders write'}. It is text from a stock trading analysis.
+Rules: keep the meaning exact and add or drop nothing. Keep numbers, prices, percentages, dates, tickers, stock codes and URLs exactly as they are. Keep abbreviations such as RSI, MACD, MA20, MA50, ATR, TP1, TP2, P/E, EPS, KRW and USD as they are. Write company names the way they are usually written in that language. If a string is already in the target language, return it unchanged.
+Return only a JSON array of exactly ${texts.length} strings, in the same order, with no other text.
+
+${JSON.stringify(texts)}`;
+    const res = await sample(prompt, { cache: false, signal: ctl.signal, model: 'claude-opus-5-5', modelTier: 'complex', effort: 'low' });
+    const s = String(res.text || ''), a = s.indexOf('['), b = s.lastIndexOf(']');
+    const out = a >= 0 && b > a ? JSON.parse(s.slice(a, b + 1)) : null;
+    if (!Array.isArray(out) || out.length !== texts.length) throw new Error(L('The translation came back incomplete.', '번역이 일부만 돌아왔습니다.'));
+    refs.forEach(([o, k], i) => { if (typeof out[i] === 'string' && out[i].trim()) o[k] = out[i]; });
+    jobs.forEach((j, i) => j.put(clones[i]));
+    if (trCtrl !== ctl) return;
+    clearInterval(trTimer); trCtrl = null; lnote('');
+    if (LANG === to) { rerender(); saveLast(); }
+  } catch (e) {
+    if (trCtrl !== ctl) return;
+    clearInterval(trTimer); trCtrl = null;
+    lnote(e && (e.code === 'cancelled' || e.name === 'AbortError') ? '' : L('Could not translate: ', '번역하지 못했습니다: ') + tx(String(e && e.code ? explain(e) : (e && e.message) || e)), true);
+  }
+};
+const setLang = l => {
+  if (l === LANG) return;
+  LANG = l; store.set('aiTraderLang', l); document.documentElement.lang = l;
+  document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
+  trTree(document.body); rerender(); syncLang();
+};
+document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
+
+/* ---------- start ---------- */
+const last = store.get('aiTraderLast');
+if (last && last.plan) { current = { plan: last.plan, p: profile(), real: false, r: last.r, mode: last.mode || 'buy', hold: last.hold, lastPx: last.lastPx, meta: last.meta || null, noteRaw: last.meta ? '' : (last.note || 'Your last plan.'), stale: true };
+  if (last.alt && last.alt._lang && last.alt._lang !== langOf(last.plan)) linkLang(last.plan, last.alt); swapPlans(); $('tk').value = last.t || 'NVDA'; setPlanNote(); }
+setLinks(resolve($('tk').value || 'NVDA')); drawChips(); showQuota(); render(false); renderHeadlines([]); drawChal();
+setStatus('Starting…');
+const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+Promise.all([use('mcp').then(m => { mcp = m; }), use('sample').then(s => { sample = s; })]).then(() => {
+  if (busy) return;
+  setStatus(mcp && sample ? 'Ready. Type a ticker or name and press Analyze.' : !mcp ? 'Alpha Vantage is not reachable from this view. Open the page on claude.ai with the connector added.' : 'Claude is not available here. Open this page on claude.ai while signed in.', mcp && sample ? '' : 'err');
+  if (sample) syncLang();
+});
+}
+</script>
+</body>
+</html>
