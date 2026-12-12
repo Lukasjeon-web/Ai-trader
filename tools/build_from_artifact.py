@@ -38,6 +38,14 @@ rep("setStatus('Connecting to Alpha Vantage and Claude…');", "setStatus('Start
 rep("src: 'Yahoo via Parallel' }", "src: 'Yahoo Finance' }", 3)
 # free news results carry the publisher's name; show it instead of news.google.com
 rep('source: host(x.url)', 'source: x.source || host(x.url)', 2)
+# Korean name search covers every market Naver lists (엔비디아 → NVDA, 텐센트 → 0700.HK), not only Korean codes
+rep("date: x.publish_date || '', text: (x.excerpts || []).join(' ').replace(/\\s+/g, ' ').slice(0, 700) }));", "date: x.publish_date || '', text: (x.excerpts || []).join(' ').replace(/\\s+/g, ' ').slice(0, 700), symbol: String(x.symbol || ''), kname: String(x.kname || ''), region: String(x.region || '') }));")
+rep("  const res = await webSearch(`${q} 주식의 한국거래소 6자리 종목코드`, [`${q} 종목코드`, `${q} 주가`], 24 * 60);\n", "  const res = await webSearch(`${q} 주식의 한국거래소 6자리 종목코드`, [`${q} 종목코드`, `${q} 주가`], 24 * 60);\n  const direct = res.filter(x => /^[A-Z0-9^][A-Z0-9.\\-=\\/^]{0,15}$/.test(x.symbol));\n  if (direct.length) return direct.slice(0, 8).map(x => ({ sym: x.symbol, name: /^\\d{6}$/.test(x.symbol) ? x.kname || q : '', kname: x.kname || q, region: x.region || '' }));\n")
+rep("ms.forEach(x => remember([{ ...x, sym: x.sym + '.KS' }, { ...x, sym: x.sym + '.KQ' }]));", "ms.forEach(x => remember(/^\\d{6}$/.test(x.sym) ? [{ ...x, sym: x.sym + '.KS' }, { ...x, sym: x.sym + '.KQ' }] : [x]));")
+rep("`<button type=\"button\" data-t=\"${esc(x.sym)}\">${esc(x.sym)} · ${esc(x.name)} · Korea</button>`", "`<button type=\"button\" data-t=\"${esc(x.sym)}\">${esc(x.sym)} · ${esc(x.kname || x.name)} · ${esc(x.region || L('Korea', '한국'))}</button>`")
+# one clear match (삼성전자, 엔비디아): analyze it right away instead of asking to pick
+rep("      const ms = await searchSymbols(r.q);\n", "      const ms = await searchSymbols(r.q);\n      if (ms.length === 1) { setTimeout(() => { $('tk').value = ms[0].sym; $('dym').innerHTML = ''; $('form').requestSubmit(); }, 0); return; }\n")
+rep('<button type="button" class="ex">삼성전자</button>.</p>', '<button type="button" class="ex">삼성전자</button> · <button type="button" class="ex">엔비디아</button> · <button type="button" class="ex">테슬라</button>.</p>')
 # parents and other first-time visitors: open in Korean on Korean devices (a saved choice still wins)
 rep("let LANG = store.get('aiTraderLang') === 'ko' ? 'ko' : 'en';", "let LANG = (store.get('aiTraderLang') || (/^ko\\b/i.test(navigator.language || '') ? 'ko' : 'en')) === 'ko' ? 'ko' : 'en';")
 # phone home screen: app name, icon and colour

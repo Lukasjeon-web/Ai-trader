@@ -7,8 +7,10 @@ scorecard and an AI trade plan, in English or 한국어, plus "Challenge the pla
 your key and makes the calls.
 
 It can run **completely free**: Google Gemini's free tier for the AI, Yahoo Finance
-for prices, Google News for headlines, Naver Finance for Korean name search and
-Korean top movers, and Vercel's free Hobby plan for hosting.
+for prices, Google News for headlines, Naver Finance for Korean news with article
+text, key numbers (PER, foreign/institution buying, broker targets), Korean name
+search for stocks worldwide (엔비디아 → NVDA, 텐센트 → 0700.HK) and Korean top movers,
+and Vercel's free Hobby plan for hosting.
 
 ## What you need
 
