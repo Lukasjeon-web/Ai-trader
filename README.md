@@ -17,22 +17,28 @@ and Vercel's free Hobby plan for hosting.
 | Key | Needed? | What it does | Where to get it |
 |---|---|---|---|
 | `GEMINI_API_KEY` | Required (free) | Google Gemini writes the plans, challenge replies, 추천 ideas and translations | [aistudio.google.com](https://aistudio.google.com), then Get API key. No card needed. |
-| `ANTHROPIC_API_KEY` | Optional (paid) | Use Claude Opus instead of Gemini. Sharper plans, about $0.10 to $0.30 each. | platform.claude.com, then API keys (needs prepaid credit) |
+| `ANTHROPIC_API_KEY` | Optional (paid) | Use Claude Opus instead of Gemini, together with `AI_PROVIDER=claude`. Sharper plans, about $0.10 to $0.30 each. | platform.claude.com, then API keys (needs prepaid credit) |
 | `PARALLEL_API_KEY` | Optional (paid) | Richer web search for news, facts and 추천 instead of Google News headlines | platform.parallel.ai |
 | `ALPHA_VANTAGE_API_KEY` | Optional | Not needed; prices come from Yahoo Finance | alphavantage.co |
 
-If both AI keys are set, Claude is used. Set `AI_PROVIDER=gemini` to force Gemini.
+The site stays free by default: it uses Gemini whenever `GEMINI_API_KEY` is set, and
+uses paid Claude only if you also set `AI_PROVIDER=claude`.
 
 ## Gemini free tier: what to know
 
 - **Free, with daily limits.** The free tier allows a limited number of requests per
-  minute and per day, shared by everyone who uses your site. When it runs out,
-  visitors see "The site's free AI limit is used up for now" until it resets
-  (daily limits reset at midnight Pacific time). You can see your limits in
-  Google AI Studio.
+  minute and per day, shared by everyone who uses your site. Google counts them per
+  model, so when `GEMINI_MODEL` runs out the site switches to the next free model in
+  `GEMINI_FALLBACK_MODELS` (default `gemini-4-hydrogen`, `gemini-3.6-flash`,
+  `gemini-3.5-flash-lite`). Only when all of them are used up do visitors see "The
+  site's free AI limit is used up for now" (daily limits reset at midnight Pacific
+  time). You can see your limits in Google AI Studio.
+- **No charges on the free tier.** A project with no billing account linked can't be
+  charged; requests past the free limit are refused, not billed. Check the *Billing
+  Tier* column on AI Studio's Projects page: keep it on the free tier.
 - **Google may use free-tier prompts and answers to improve its products.** Don't put
   anything private into the page.
-- The model is `gemini-3.8-flash`. Change it with `GEMINI_MODEL` if Google renames it.
+- The first model is `gemini-3.8-flash`. Change it with `GEMINI_MODEL` if Google renames it.
 
 ## Deploy on Vercel (free)
 
@@ -67,8 +73,8 @@ npm start                 # open http://localhost:8787
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LIMIT_PER_HOUR` | 20 | AI requests per visitor (IP address) per hour |
-| `DAILY_LIMIT` | 150 | AI requests per server instance per day, everyone together |
+| `LIMIT_PER_HOUR` | no limit | AI requests per visitor (IP address) per hour, for example 20 |
+| `DAILY_LIMIT` | no limit | AI requests per server instance per day, everyone together, for example 150 |
 | `TOOL_LIMIT_PER_HOUR` | 400 | Price and news requests per visitor per hour |
 | `ACCESS_CODE` | none | If set, visitors must type this code to use the site |
 
