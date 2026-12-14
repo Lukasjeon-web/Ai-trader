@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · {{COMPANY}}</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Inter:wght@300;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0a;color:#f4f4f2;font:300 17px/1.75 "Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:40px 24px 96px}
+header{display:flex;justify-content:space-between;align-items:center;padding-bottom:48px}
+header img{height:30px;width:auto;display:block}
+a{color:#6f8cff}
+.ml{font:500 11px/1.4 "Inter",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,244,242,.58);text-decoration:none}
+h1{font:500 clamp(48px,9vw,84px)/1 "Cormorant Garamond","Times New Roman",serif;letter-spacing:-.02em;margin:0 0 12px}
+h1 em{font-style:italic;font-weight:400}
+h2{font:500 30px/1.15 "Cormorant Garamond","Times New Roman",serif;margin:48px 0 10px;padding-top:24px;border-top:1px solid rgba(244,244,242,.14)}
+p,li{color:rgba(244,244,242,.82)}
+ul{padding-left:20px}
+strong{font-weight:500;color:#f4f4f2}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/" aria-label="Back to Spark"><img src="/logo-dark.webp" alt="Spark &amp; Co" width="64" height="30"></a><a class="ml" href="/">Back to Spark</a></header>
+<span class="ml">Last updated December 14, 2026</span>
+<h1><em>Privacy</em></h1>
+<p>Spark is a personal assistant made by {{COMPANY}}. It reads your accounts only with your permission, only to tell you what matters, and it never changes anything.</p>
+
+<h2>What Spark can read</h2>
+<p>When you connect an account, you give Spark <strong>read-only</strong> permission to:</p>
+<ul>
+<li><strong>Microsoft 365:</strong> your basic profile, Outlook email, Outlook calendar and Microsoft Teams chats.</li>
+<li><strong>Google:</strong> your basic profile, Gmail and Google Calendar.</li>
+</ul>
+<p>Spark reads them only when you press the spark, ask a question, or have “Start on open” turned on.</p>
+
+<h2>How it is used</h2>
+<p>Spark fetches recent items: email and chats from the last 24 hours and today’s calendar, or, when you ask a question, the last three days of email and chats and the next seven days of calendar. It sends a shortened version to Microsoft Azure OpenAI, in {{COMPANY}}’s own Azure account, to write your summary or answer, and shows the result in your browser.</p>
+<p>Spark never sends, replies to, changes or deletes anything in your accounts. It does not use your data to develop, improve or train AI models, and it does not sell or share your data for advertising.</p>
+
+<h2>Azure OpenAI</h2>
+<p>Under Microsoft’s terms, prompts and responses sent to Azure OpenAI are not available to OpenAI and are not used to improve OpenAI models. Microsoft runs content filtering and abuse monitoring on the service. Microsoft explains the details in <a href="https://learn.microsoft.com/legal/cognitive-services/openai/data-privacy" rel="noopener">Data, privacy and security for Azure OpenAI</a>.</p>
+
+<h2>What is stored</h2>
+<ul>
+<li><strong>On our servers:</strong> nothing. Spark has no database. Your email, calendar, chats, summaries and questions are not saved.</li>
+<li><strong>On your device:</strong> an encrypted cookie holds a sign-in token for each account you connect, so you stay signed in. It expires after 90 days or when you disconnect. Your preferences (name, voice, language) stay in your browser.</li>
+<li><strong>Technical logs:</strong> our hosting provider may keep standard logs such as IP addresses and request times, for security and reliability.</li>
+</ul>
+
+<h2>Google user data</h2>
+<p>Spark’s use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Your choices</h2>
+<ul>
+<li>Disconnect any account in Spark under Settings, Accounts. This deletes the sign-in cookie, and for Google also revokes Spark’s access.</li>
+<li>You can also remove Spark from your <a href="https://myaccount.google.com/permissions" rel="noopener">Google account permissions</a> or your Microsoft account’s app permissions, or ask your IT team to.</li>
+</ul>
+
+<h2>Contact</h2>
+<p>Questions about privacy: {{CONTACT}}.</p>
+</main>
+</body>
+</html>
